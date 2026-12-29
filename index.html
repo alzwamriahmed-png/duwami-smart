@@ -44,7 +44,7 @@ const translations={
 };
 const wordTranslations={"Overview":"نظرة عامة","Schedule":"الجدول","Staff":"الموظفون","Employee":"الموظف","Employees":"الموظفون","Morning":"صباحية","Evening":"مسائية","Night":"ليلية","Active":"نشط","Inactive":"غير نشط","Medical":"مرضية","Absence":"غياب","Annual leave":"إجازة سنوية","Rest":"راحة","Month":"الشهر","Week":"الأسبوع","Sunday":"الأحد","Monday":"الاثنين","Tuesday":"الثلاثاء","Wednesday":"الأربعاء","Thursday":"الخميس","Friday":"الجمعة","Saturday":"السبت","Nursing":"تمريض","Organizer":"منظّم","Rotating":"متناوبة","Flexible":"مرن","Save":"حفظ","Cancel":"إلغاء","Edit":"تعديل","Remove":"حذف","Unknown":"غير معروف","Scheduled":"مجدول"};
 function translateText(s){if(currentLang==='en')return s;let out=s;for(const [a,b] of Object.entries(translations).sort((x,y)=>y[0].length-x[0].length))out=out.split(a).join(b);for(const [a,b] of Object.entries(wordTranslations)){out=out.replace(new RegExp('\\b'+a.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\const $=id=>document.getElementById(id);')+'\\b','g'),b)}return out}
-function applyLanguage(){const ar=currentLang==='ar';document.documentElement.lang=currentLang;document.documentElement.dir=ar?'rtl':'ltr';document.title=ar?'دوام · منظّم جداول الموظفين':'DAWAM · Smart Staff Scheduler';document.querySelectorAll('body *').forEach(el=>{if(el.children.length===0&&el.tagName!=='SCRIPT'&&el.tagName!=='STYLE'&&el.tagName!=='INPUT'&&el.tagName!=='TEXTAREA'){if(!el.dataset.originalText)el.dataset.originalText=el.textContent;el.textContent=translateText(el.dataset.originalText)}});document.querySelectorAll('input[placeholder],button[title]').forEach(el=>{const key=el.getAttribute('data-original-value')||el.placeholder||el.title;if(!el.dataset.originalValue)el.dataset.originalValue=key;if(el.placeholder)el.placeholder=translateText(el.dataset.originalValue);if(el.title)el.title=ar?'تغيير اللغة':'Switch language'});const lb=$('languageBtn');if(lb)lb.textContent=ar?'English':'العربية';document.body.style.fontFamily=ar?'Tahoma,Arial,sans-serif':''}
+const originalTextNodes=new WeakMap();function applyLanguage(){const ar=currentLang==='ar';document.documentElement.lang=currentLang;document.documentElement.dir=ar?'rtl':'ltr';document.title=ar?'دوام · منظّم جداول الموظفين':'DAWAM · Smart Staff Scheduler';const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let node;while(node=walker.nextNode()){const p=node.parentElement;if(!p||['SCRIPT','STYLE','INPUT','TEXTAREA'].includes(p.tagName))continue;if(!originalTextNodes.has(node))originalTextNodes.set(node,node.nodeValue);node.nodeValue=translateText(originalTextNodes.get(node))}document.querySelectorAll('input[placeholder],button[title]').forEach(el=>{const key=el.getAttribute('data-original-value')||el.placeholder||el.title;if(!el.dataset.originalValue)el.dataset.originalValue=key;if(el.placeholder)el.placeholder=translateText(el.dataset.originalValue);if(el.title)el.title=ar?'تغيير اللغة':'Switch language'});const lb=$('languageBtn');if(lb)lb.textContent=ar?'English':'العربية';document.body.style.fontFamily=ar?'Tahoma,Arial,sans-serif':''}
 function tr(s){return currentLang==='ar'?translateText(s):s}
 
 const today=new Date();today.setHours(0,0,0,0);
@@ -58,7 +58,7 @@ let state=load(),page='dashboard',week=-1,modalSave=null;
 function load(){try{const v=JSON.parse(localStorage.getItem(KEY));return v&&v.version===1?{...defaultState(),...v,center:{...defaultState().center,...v.center}}:defaultState()}catch{return defaultState()}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));return true}catch(e){toast('Storage is full. Export a backup and remove old data.');return false}}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function toast(s){const t=$('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
+function toast(s){const t=$('toast');t.textContent=translateText(s);t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
 function btn(label,action,cls='btn small'){return '<button class="'+cls+'" data-action="'+action+'">'+label+'</button>'}
 function dateLabel(s){return parseDate(s).toLocaleDateString(currentLang==='ar'?'ar-OM':'en-US',{month:'short',day:'numeric'})}
 function monthBounds(m){const [y,mo]=m.split('-').map(Number);return{start:new Date(y,mo-1,1),end:new Date(y,mo,0)}}
@@ -199,7 +199,7 @@ function action(a){
  if(a.startsWith('remove-station:')){const i=Number(a.split(':')[1]);if(confirm('Remove this work location?')){state.center.stations.splice(i,1);save();render()}return}
  if(a==='add-leave'){if(!state.staff.length){toast('Add staff first.');return}openModal('Add absence or leave',leaveForm(),saveLeave);return}
  if(a.startsWith('delete-leave:')){state.leaves=state.leaves.filter(l=>l.id!==a.split(':')[1]);save();render();return}
- if(a==='generate'){if(!confirm('Generate or replace the schedule for '+currentMonth()+'? Existing generated assignments for this month will be replaced.'))return;generate();return}
+ if(a==='generate'){if(!confirm(tr('Generate or replace the schedule for ')+currentMonth()+tr('? Existing generated assignments for this month will be replaced.')))return;generate();return}
  if(a==='publish'){const sch=ensureSchedule();if(!sch)return;const w=week<0?'all':String(week);if(!sch.publishedWeeks.includes(w))sch.publishedWeeks.push(w);save();toast('Marked as published in this local planner.');return}
  if(a==='csv'){exportCsv();return}if(a==='print'){window.print();return}
 }
@@ -218,7 +218,7 @@ $('nav').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if
 $('modalClose').onclick=closeModal;$('modalCancel').onclick=closeModal;$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
 $('modalSave').onclick=()=>{if(modalSave)modalSave()};
 $('exportBtn').onclick=exportBackup;$('importBtn').onclick=()=>$('fileInput').click();$('printBtn').onclick=()=>window.print();
-$('fileInput').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const v=JSON.parse(await f.text());if(!v||v.version!==1||!Array.isArray(v.staff)||!v.center)throw Error('Invalid backup format');if(!confirm('Restore this backup and replace all current DAWAM data on this device?'))return;state=v;save();page='dashboard';render();toast('Backup restored.')}catch(err){toast('Could not restore: '+err.message)}finally{e.target.value=''}});
+$('fileInput').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const v=JSON.parse(await f.text());if(!v||v.version!==1||!Array.isArray(v.staff)||!v.center)throw Error('Invalid backup format');if(!confirm(tr('Restore this backup and replace all current DAWAM data on this device?')))return;state=v;save();page='dashboard';render();toast('Backup restored.')}catch(err){toast('Could not restore: '+err.message)}finally{e.target.value=''}});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 render();
 })();
