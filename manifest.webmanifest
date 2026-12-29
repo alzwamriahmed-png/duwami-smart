@@ -1,0 +1,11 @@
+{
+  "name": "DAWAM Smart Staff Scheduler",
+  "short_name": "DAWAM",
+  "description": "Private offline-first staff scheduling for health centers.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f7f4",
+  "theme_color": "#123f36",
+  "icons": []
+}
