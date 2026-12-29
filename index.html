@@ -117,7 +117,7 @@ function generate(){
  const m=monthBounds(currentMonth()),entries=[],warnings=[],workload=new Map(active.map(s=>[s.id,{hours:0,shift:[0,0,0],weekShift:{}}]));
  let rotation=0;
  for(let date=new Date(m.start);date<=m.end;date=addDays(date,1)){
-  const key=iso(date),dow=date.getDay(),weekNo=Math.floor((date.getDate()-1+dow)/7),daily=[];
+  const key=iso(date),dow=date.getDay(),weekNo=Math.floor((date.getDate()-1+m.start.getDay())/7),daily=[];
   const available=active.filter(s=>!leaveFor(s.id,key));
   const unavailable=active.filter(s=>leaveFor(s.id,key));
   for(const s of unavailable){const leave=leaveFor(s.id,key);daily.push({date:key,staffId:s.id,shift:-2,station:s.department||'',leaveType:leave.type})}
