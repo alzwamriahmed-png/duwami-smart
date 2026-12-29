@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123f36">
+<meta name="description" content="DAWAM — a private, offline-first smart staff scheduling tool.">
+<link rel="manifest" href="./manifest.webmanifest">
+<title>DAWAM · Smart Staff Scheduler</title>
+<style>
+:root{--ink:#18352f;--muted:#71837c;--line:#e4ebe6;--paper:#fff;--bg:#f4f7f4;--green:#176b55;--green2:#e6f2ec;--gold:#b98237;--red:#b84b45;--blue:#5578a7;--shadow:0 8px 28px #1a3e3010}
+*{box-sizing:border-box}html{background:var(--bg);scroll-behavior:smooth}body{margin:0;color:var(--ink);font:14px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg)}button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b8d7c7;outline-offset:2px}.app{min-height:100vh}.topbar{background:#123f36;color:white;padding:env(safe-area-inset-top) 20px 0;position:sticky;top:0;z-index:20;box-shadow:0 3px 18px #0b302522}.top-inner{max-width:1440px;margin:auto;min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:18px}.brand{display:flex;align-items:center;gap:12px}.brand-mark{height:38px;width:38px;border-radius:12px;background:#ffffff18;display:grid;place-items:center;font-weight:800;letter-spacing:-1px;border:1px solid #ffffff2b}.brand strong{font-size:17px;letter-spacing:.12em}.brand small{display:block;color:#bdd4ca;font-size:11px;letter-spacing:.02em}.top-actions{display:flex;gap:8px;align-items:center}.top-actions button{border:1px solid #ffffff3a;color:white;background:#ffffff12;border-radius:9px;padding:8px 11px;font-size:12px}.shell{max-width:1440px;margin:auto;padding:22px 20px 50px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:22px}.side{position:sticky;top:90px;align-self:start;background:white;border:1px solid var(--line);border-radius:16px;padding:10px;box-shadow:var(--shadow)}.nav{display:grid;gap:4px}.nav button{border:0;background:transparent;text-align:left;color:#60736b;padding:11px 12px;border-radius:10px;font-weight:600;display:flex;align-items:center;gap:10px}.nav button.active{background:var(--green2);color:var(--green)}.nav .ico{width:20px;text-align:center;font-size:16px}.side-note{border-top:1px solid var(--line);margin-top:12px;padding:13px 9px 5px;color:var(--muted);font-size:11px}.content{min-width:0}.page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:3px 0 19px}.eyebrow{font-size:10px;letter-spacing:.16em;color:var(--green);font-weight:800;text-transform:uppercase}.page-head h1{font-size:25px;letter-spacing:-.04em;margin:3px 0 0}.page-head p{margin:4px 0 0;color:var(--muted);font-size:12px}.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid var(--line);background:white;color:var(--ink);padding:9px 13px;border-radius:9px;font-weight:650;font-size:12px}.btn.primary{background:var(--green);border-color:var(--green);color:white}.btn.soft{background:var(--green2);border-color:#d5e8dd;color:var(--green)}.btn.danger{color:var(--red)}.btn.small{padding:6px 9px;font-size:11px}.grid{display:grid;gap:13px}.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:14px}.card{background:var(--paper);border:1px solid var(--line);border-radius:15px;padding:16px;box-shadow:var(--shadow);min-width:0}.stat-label{font-size:11px;color:var(--muted);font-weight:600}.stat-value{font-size:27px;font-weight:750;letter-spacing:-.05em;margin-top:4px}.stat-foot{font-size:10px;color:var(--muted);margin-top:2px}.two{grid-template-columns:minmax(0,1.4fr) minmax(250px,.8fr)}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.section-title{font-size:14px;font-weight:750;margin:0 0 12px}.muted{color:var(--muted)}.empty{padding:28px 12px;text-align:center;color:var(--muted);font-size:12px}.field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:grid;gap:5px}.field label{font-size:11px;color:#60736b;font-weight:700}.field input,.field select,.field textarea{width:100%;min-width:0;background:#fbfcfb;border:1px solid #dce6df;border-radius:9px;padding:10px;color:var(--ink)}.field textarea{min-height:74px;resize:vertical}.field.full{grid-column:1/-1}.hint{font-size:10px;color:var(--muted)}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}.toolbar-group{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.toolbar select,.toolbar input{border:1px solid var(--line);background:white;border-radius:9px;padding:8px;color:var(--ink)}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:white}table{border-collapse:collapse;width:100%;min-width:680px}th,td{padding:10px 11px;text-align:left;border-bottom:1px solid #edf1ed;font-size:11px;white-space:nowrap}th{color:#73837c;background:#f8faf8;font-size:10px;text-transform:uppercase;letter-spacing:.05em}tr:last-child td{border-bottom:0}.pill{display:inline-flex;align-items:center;border-radius:20px;padding:4px 8px;font-size:10px;font-weight:700;background:#eef2ef;color:#62736b}.pill.green{background:#e4f2e9;color:#28714f}.pill.gold{background:#fbf0df;color:#986727}.pill.red{background:#fbe9e7;color:#a7433d}.pill.blue{background:#eaf0fa;color:#4e6d9c}.staff-name{font-weight:750}.subline{display:block;color:var(--muted);font-size:10px}.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.day-label{text-align:center;color:var(--muted);font-size:10px;font-weight:750;padding:7px 0}.day{min-height:104px;background:white;border:1px solid var(--line);border-radius:10px;padding:7px;min-width:0}.day.out{opacity:.38}.day.today{border-color:#7ab397;box-shadow:inset 0 0 0 1px #7ab397}.day-num{font-weight:800;font-size:11px;margin-bottom:5px}.assignment{display:block;border-radius:5px;padding:3px 5px;margin:3px 0;font-size:9px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#e7f1eb;color:#28634c}.assignment.evening{background:#fbf0df;color:#8b642b}.assignment.night{background:#e9edf8;color:#536a9a}.assignment.off{background:#f0f2f1;color:#78837e}.assignment.leave{background:#fbe9e7;color:#a7433d}.week-tabs{display:flex;gap:6px;flex-wrap:wrap}.week-tabs button{border:1px solid var(--line);background:white;border-radius:8px;padding:7px 11px;font-size:11px;color:var(--muted)}.week-tabs button.active{background:var(--green2);border-color:#cce2d5;color:var(--green);font-weight:800}.progress{height:6px;background:#edf2ee;border-radius:8px;overflow:hidden}.progress span{display:block;height:100%;background:#4f9b72;border-radius:8px}.modal-backdrop{position:fixed;inset:0;background:#12251fcc;z-index:50;display:none;align-items:center;justify-content:center;padding:16px}.modal-backdrop.show{display:flex}.modal{background:white;border-radius:17px;padding:20px;width:min(600px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 80px #0003}.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.modal-head h2{font-size:17px;margin:0}.close{border:0;background:#f1f4f1;border-radius:8px;padding:5px 9px}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#173f35;color:white;padding:11px 16px;border-radius:10px;font-size:12px;z-index:80;transition:.2s;box-shadow:0 8px 25px #0002}.toast.show{opacity:1;transform:translate(-50%,0)}.local-banner{display:flex;align-items:center;gap:8px;background:#eaf4ed;border:1px solid #d8e9dd;color:#37684e;padding:10px 12px;border-radius:10px;font-size:11px;margin-bottom:14px}.dot{width:7px;height:7px;border-radius:50%;background:#399363}.hidden{display:none!important}.summary-list{display:grid;gap:11px}.summary-row{display:grid;grid-template-columns:1fr auto;gap:8px;font-size:11px}.summary-row strong{font-size:12px}.tag-list{display:flex;flex-wrap:wrap;gap:6px}.tag{background:#f0f4f0;border:1px solid #e4ebe5;border-radius:7px;padding:5px 8px;font-size:10px}.foot{padding:20px;text-align:center;color:#91a098;font-size:10px}
+@media(max-width:900px){.shell{grid-template-columns:1fr;padding:14px 12px 36px;gap:13px}.side{position:sticky;top:68px;z-index:15;padding:6px;overflow:auto}.nav{display:flex;min-width:max-content}.nav button{padding:9px 11px;font-size:11px}.side-note{display:none}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.page-head h1{font-size:22px}.top-inner{min-height:62px}.top-actions button .wide{display:none}}
+@media(max-width:560px){.page-head{align-items:flex-start;flex-direction:column}.page-head .actions{width:100%}.page-head .actions .btn{flex:1}.field-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.card{padding:13px}.day{min-height:82px;padding:5px 3px}.assignment{font-size:8px;padding:3px}.calendar{gap:3px}.day-label{font-size:9px}.stat-value{font-size:24px}.top-actions button{padding:7px 8px}}
+@media print{.topbar,.side,.actions,.toolbar,.foot,.local-banner{display:none!important}.shell{display:block;padding:0}.card{box-shadow:none;break-inside:avoid}.content{width:100%}body{background:white}.calendar{gap:2px}.day{min-height:85px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="topbar"><div class="top-inner"><div class="brand"><div class="brand-mark">D</div><div><strong>DAWAM</strong><small>SMART STAFF SCHEDULER</small></div></div><div class="top-actions"><button id="exportBtn">↓ <span class="wide">Backup</span></button><button id="importBtn">↑ <span class="wide">Restore</span></button><button id="printBtn">Print</button></div></div></header>
+<div class="shell">
+<aside class="side"><nav class="nav" id="nav">
+<button class="active" data-page="dashboard"><span class="ico">▦</span>Overview</button>
+<button data-page="schedule"><span class="ico">▦</span>Schedule</button>
+<button data-page="staff"><span class="ico">♙</span>Staff</button>
+<button data-page="center"><span class="ico">⌂</span>Center setup</button>
+<button data-page="leave"><span class="ico">◷</span>Absence & leave</button>
+</nav><div class="side-note">PRIVATE WORKSPACE<br>Saved on this device only.</div></aside>
+<main class="content" id="view"></main>
+</div>
+<div class="foot">DAWAM · Offline-first scheduling · Your data stays on this device</div>
+</div>
+<div class="modal-backdrop" id="modal"><div class="modal"><div class="modal-head"><h2 id="modalTitle">Add staff member</h2><button class="close" id="modalClose">✕</button></div><div id="modalBody"></div><div class="modal-actions"><button class="btn" id="modalCancel">Cancel</button><button class="btn primary" id="modalSave">Save</button></div></div></div>
+<div class="toast" id="toast"></div><input id="fileInput" type="file" accept="application/json,.json" class="hidden">
+<script>
+(()=>{
+'use strict';
+const KEY='dawam.local.v1';
+const $=id=>document.getElementById(id);
+const today=new Date();today.setHours(0,0,0,0);
+const iso=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+const parseDate=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const monthName=d=>d.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+const weekdays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const defaultState=()=>({version:1,center:{name:'',open:'07:30',close:'21:30',shiftCount:2,shifts:[{name:'Morning',start:'07:30',end:'14:30'},{name:'Evening',start:'14:30',end:'21:30'},{name:'Night',start:'21:30',end:'06:30'}],stations:['Male Nursing Room','Female Nursing Room','Triage','EPI'],coverage:1},staff:[],leaves:[],schedule:null,settings:{month:iso(new Date(today.getFullYear(),today.getMonth(),1)).slice(0,7)}});
+let state=load(),page='dashboard',week=0,modalSave=null;
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY));return v&&v.version===1?{...defaultState(),...v,center:{...defaultState().center,...v.center}}:defaultState()}catch{return defaultState()}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));return true}catch(e){toast('Storage is full. Export a backup and remove old data.');return false}}
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toast(s){const t=$('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
+function btn(label,action,cls='btn small'){return '<button class="'+cls+'" data-action="'+action+'">'+label+'</button>'}
+function dateLabel(s){return parseDate(s).toLocaleDateString('en-US',{month:'short',day:'numeric'})}
+function monthBounds(m){const [y,mo]=m.split('-').map(Number);return{start:new Date(y,mo-1,1),end:new Date(y,mo,0)}}
+function activeShiftCount(){return Math.max(1,Math.min(3,Number(state.center.shiftCount)||2))}
+function staffById(id){return state.staff.find(s=>s.id===id)}
+function hoursBetween(a,b){let [ah,am]=a.split(':').map(Number),[bh,bm]=b.split(':').map(Number);let n=(bh*60+bm)-(ah*60+am);if(n<=0)n+=1440;return n/60}
+function shiftHours(i){const s=state.center.shifts[i];return s?hoursBetween(s.start,s.end):0}
+function shiftName(i){return state.center.shifts[i]?.name||['Morning','Evening','Night'][i]}
+function leaveFor(id,date){return state.leaves.find(l=>l.staffId===id&&l.start<=date&&l.end>=date)}
+function currentMonth(){return state.settings.month||iso(new Date(today.getFullYear(),today.getMonth(),1)).slice(0,7)}
+function ensureSchedule(){if(!state.schedule||state.schedule.month!==currentMonth())return null;return state.schedule}
+function nav(){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page))}
+function head(kicker,title,sub,actions=''){return '<div class="page-head"><div><div class="eyebrow">'+kicker+'</div><h1>'+title+'</h1><p>'+sub+'</p></div><div class="actions">'+actions+'</div></div>'}
+function render(){nav();const pages={dashboard:dashboard,schedule:schedulePage,staff:staffPage,center:centerPage,leave:leavePage};$('view').innerHTML=(pages[page]||dashboard)();wirePage()}
+function dashboard(){
+ const sch=ensureSchedule(),m=monthBounds(currentMonth()),days=m.end.getDate(),active=state.staff.filter(s=>s.active!==false).length;
+ const totalHours=sch?sch.entries.reduce((n,e)=>n+(e.shift>=0?shiftHours(e.shift):0),0):0;
+ const off=sch?sch.entries.filter(e=>e.shift===-1).length:0,medical=state.leaves.filter(l=>l.type==='Medical'&&l.start<=iso(m.end)&&l.end>=iso(m.start)).length;
+ const overtime=sch?sch.entries.reduce((n,e)=>n+Math.max(0,(e.shift>=0?shiftHours(e.shift):0)-(Number(staffById(e.staffId)?.targetHours)||40)/5),0):0;
+ const staffRows=state.staff.slice(0,6).map(s=>{const rows=sch?sch.entries.filter(e=>e.staffId===s.id):[];const h=rows.reduce((n,e)=>n+(e.shift>=0?shiftHours(e.shift):0),0);return '<div class="summary-row"><span>'+esc(s.name)+'</span><strong>'+h.toFixed(1)+' h</strong></div><div class="progress"><span style="width:'+Math.min(100,h/Math.max(1,Number(s.targetHours)||160)*100)+'%"></span></div>'}).join('');
+ return head('WORKSPACE','Overview','Your staffing snapshot for '+monthName(m.start),btn('Open schedule','go-schedule','btn primary'))+
+ '<div class="local-banner"><span class="dot"></span><strong>Local-only storage</strong> · No account, cloud database or server. Your information stays in this browser on this device.</div>'+
+ '<div class="grid stats"><div class="card"><div class="stat-label">Active staff</div><div class="stat-value">'+active+'</div><div class="stat-foot">Across all departments</div></div><div class="card"><div class="stat-label">Scheduled hours</div><div class="stat-value">'+totalHours.toFixed(0)+'</div><div class="stat-foot">Total team hours this month</div></div><div class="card"><div class="stat-label">Rest days</div><div class="stat-value">'+off+'</div><div class="stat-foot">Generated schedule</div></div><div class="card"><div class="stat-label">Medical leave records</div><div class="stat-value">'+medical+'</div><div class="stat-foot">Overlapping this month</div></div></div>'+
+ '<div class="grid two"><section class="card"><h2 class="section-title">Staff workload</h2>'+(staffRows||'<div class="empty">Add staff members to see workload insights.</div>')+'</section><section class="card"><h2 class="section-title">Planning checklist</h2><div class="summary-list"><div class="summary-row"><span>Center details</span><strong>'+(state.center.name?'Complete':'To do')+'</strong></div><div class="summary-row"><span>Active employees</span><strong>'+active+'</strong></div><div class="summary-row"><span>Work locations</span><strong>'+state.center.stations.length+'</strong></div><div class="summary-row"><span>Monthly schedule</span><strong>'+(sch?'Generated':'Not generated')+'</strong></div></div><div style="margin-top:15px">'+btn('Configure center','go-center','btn')+' '+btn('Add staff','add-staff','btn soft')+'</div></section></div>';
+}
+function staffPage(){
+ return head('TEAM MANAGEMENT','Staff','Manage employees, shift preferences and weekly rest patterns.',btn('+ Add employee','add-staff','btn primary'))+
+ '<div class="card"><div class="toolbar"><div class="toolbar-group"><span class="muted">'+state.staff.length+' employee(s)</span></div><div class="toolbar-group"><input id="staffSearch" placeholder="Search staff…" style="max-width:190px"></div></div>'+
+ (state.staff.length?'<div class="table-wrap"><table><thead><tr><th>Employee</th><th>Department</th><th>Shift preference</th><th>Rest pattern</th><th>Target hours</th><th>Status</th><th></th></tr></thead><tbody>'+state.staff.map(s=>'<tr><td><span class="staff-name">'+esc(s.name)+'</span><span class="subline">'+esc(s.role||'Nursing')+'</span></td><td>'+esc(s.department||'—')+'</td><td>'+esc(s.preference||'Rotating')+'</td><td>'+esc(s.restPattern||'Flexible')+(s.restDays?.length?' · '+s.restDays.map(x=>weekdays[x]).join(', '):'')+'</td><td>'+Number(s.targetHours||40)+' / week</td><td><span class="pill '+(s.active===false?'red':'green')+'">'+(s.active===false?'Inactive':'Active')+'</span></td><td>'+btn('Edit','edit-staff:'+s.id)+' '+btn('×','delete-staff:'+s.id,'btn small danger')+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">No employees yet. Add your first employee to begin planning.</div>')+'</div>';
+}
+function centerPage(){
+ const c=state.center;
+ return head('WORKPLACE SETTINGS','Center setup','Set opening hours, shift windows and work locations.')+
+ '<div class="grid two"><section class="card"><h2 class="section-title">Center information</h2><div class="field-grid"><div class="field full"><label>Center name</label><input id="centerName" value="'+esc(c.name)+'" placeholder="e.g. Al Khuwair Health Center"></div><div class="field"><label>Opening time</label><input id="centerOpen" type="time" value="'+c.open+'"></div><div class="field"><label>Closing time</label><input id="centerClose" type="time" value="'+c.close+'"></div><div class="field"><label>Number of shifts</label><select id="shiftCount">'+[1,2,3].map(n=>'<option value="'+n+'" '+(c.shiftCount===n?'selected':'')+'>'+n+' shift(s)</option>').join('')+'</select></div><div class="field"><label>Minimum staff per location / shift</label><input id="coverage" type="number" min="1" max="10" value="'+(c.coverage||1)+'"></div></div><div style="margin-top:15px">'+btn('Save center settings','save-center','btn primary')+'</div></section><section class="card"><h2 class="section-title">Shift times</h2><div class="summary-list">'+[0,1,2].slice(0,3).map(i=>'<div class="field"><label>'+['Morning','Evening','Night'][i]+'</label><div class="field-grid"><input aria-label="'+['Morning','Evening','Night'][i]+' start" id="shiftStart'+i+'" type="time" value="'+c.shifts[i].start+'"><input aria-label="'+['Morning','Evening','Night'][i]+' end" id="shiftEnd'+i+'" type="time" value="'+c.shifts[i].end+'"></div></div>').join('')+'</div></section></div>'+
+ '<section class="card" style="margin-top:13px"><h2 class="section-title">Work locations / stations</h2><p class="muted" style="font-size:11px;margin:-6px 0 12px">Edit the stations where team members are assigned.</p><div class="tag-list" id="stationTags">'+c.stations.map((x,i)=>'<span class="tag">'+esc(x)+' '+btn('×','remove-station:'+i,'btn small danger')+'</span>').join('')+'</div><div class="toolbar" style="margin-top:14px"><input id="newStation" placeholder="Add a location" style="max-width:260px">'+btn('+ Add location','add-station','btn')+'</div></section>';
+}
+function leavePage(){
+ const rows=state.leaves.slice().sort((a,b)=>a.start.localeCompare(b.start));
+ return head('AVAILABILITY','Absence & leave','Record medical excuses and absences. The generator will not schedule affected employees.',btn('+ Add leave','add-leave','btn primary'))+
+ '<div class="card"><div class="toolbar"><strong class="section-title" style="margin:0">Leave records</strong><span class="muted">'+rows.length+' record(s)</span></div>'+(rows.length?'<div class="table-wrap"><table><thead><tr><th>Employee</th><th>Type</th><th>From</th><th>To</th><th>Notes</th><th></th></tr></thead><tbody>'+rows.map(l=>'<tr><td>'+esc(staffById(l.staffId)?.name||'Unknown')+'</td><td><span class="pill '+(l.type==='Medical'?'red':'gold')+'">'+esc(l.type)+'</span></td><td>'+dateLabel(l.start)+'</td><td>'+dateLabel(l.end)+'</td><td>'+esc(l.notes||'—')+'</td><td>'+btn('Remove','delete-leave:'+l.id,'btn small danger')+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">No absences or medical leave recorded.</div>')+'</div>';
+}
+function schedulePage(){
+ const sch=ensureSchedule(),m=monthBounds(currentMonth()),month=monthName(m.start);
+ const weekCount=Math.ceil((m.end.getDate()+m.start.getDay())/7);
+ const header=head('ROSTER PLANNER','Monthly schedule','Generate the month, then review and publish it in weekly views.',btn('Generate schedule','generate','btn primary')+' '+btn('Print roster','print','btn'));
+ const monthControl='<div class="toolbar"><div class="toolbar-group"><input type="month" id="monthPick" value="'+currentMonth()+'"><span class="muted">'+month+'</span></div><div class="week-tabs"><button data-week="all" class="'+(week===-1?'active':'')+'">Month</button>'+Array.from({length:weekCount},(_,i)=>'<button data-week="'+i+'" class="'+(week===i?'active':'')+'">Week '+(i+1)+'</button>').join('')+'</div></div>';
+ if(!sch)return header+monthControl+'<div class="card empty">No schedule generated for this month yet.<br><br>Confirm your center settings and staff list, then select <strong>Generate schedule</strong>.</div>';
+ const start=week===-1?m.start:addDays(m.start,-m.start.getDay()+week*7),end=week===-1?m.end:addDays(start,6);
+ const calStart=week===-1?addDays(m.start,-m.start.getDay()):start;
+ const calEnd=week===-1?addDays(calStart,Math.ceil((m.end.getDate()+m.start.getDay())/7)*7-1):end;
+ let cells='';for(let d=new Date(calStart);d<=calEnd;d=addDays(d,1)){const key=iso(d),out=d.getMonth()!==m.start.getMonth(),entries=sch.entries.filter(e=>e.date===key);cells+='<div class="day '+(out?'out ':'')+(key===iso(today)?'today':'')+'"><div class="day-num">'+d.getDate()+'</div>'+entries.map(e=>{const s=staffById(e.staffId);let cls=e.shift===-1?'off':e.shift===-2?'leave':e.shift===1?'evening':e.shift===2?'night':'';return '<span class="assignment '+cls+'" title="'+esc(s?.name||'')+' · '+esc(e.station||'')+'">'+esc((s?.name||'Staff')+' · '+(e.shift>=0?shiftName(e.shift):e.shift===-1?'Rest':e.leaveType||'Leave'))+'</span>'}).join('')+'</div>'}
+ const totals=state.staff.filter(s=>s.active!==false).map(s=>{const entries=sch.entries.filter(e=>e.staffId===s.id&&e.date>=iso(start)&&e.date<=iso(end));const hrs=entries.reduce((n,e)=>n+(e.shift>=0?shiftHours(e.shift):0),0);const rest=entries.filter(e=>e.shift===-1).length;const med=entries.filter(e=>e.shift===-2&&e.leaveType==='Medical').length;return '<tr><td>'+esc(s.name)+'</td><td>'+hrs.toFixed(1)+' h</td><td>'+rest+'</td><td>'+med+'</td><td>'+entries.filter(e=>e.shift>=0).length+'</td></tr>'}).join('');
+ return header+monthControl+'<div class="card"><div class="toolbar"><div><strong>'+month+'</strong><div class="muted" style="font-size:10px">'+(week===-1?'Full month':'Week '+(week+1)+' · '+dateLabel(iso(start))+' – '+dateLabel(iso(end)))+'</div></div><span class="pill green">Generated locally</span></div><div class="calendar">'+weekdays.map(x=>'<div class="day-label">'+x+'</div>').join('')+cells+'</div><div class="hint" style="margin-top:12px">Each assignment shows employee and shift. Rest days and leave are marked separately.</div></div><div class="card" style="margin-top:13px"><h2 class="section-title">Staff hours summary</h2><div class="table-wrap"><table><thead><tr><th>Employee</th><th>Work hours</th><th>Rest days</th><th>Medical leave</th><th>Work days</th></tr></thead><tbody>'+totals+'</tbody></table></div></div><div class="actions" style="margin-top:13px">'+btn('Regenerate','generate','btn')+' '+btn('Export CSV','csv','btn')+' '+btn('Mark week published','publish','btn soft')+'</div>';
+}
+function openModal(title,html,saveFn){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;$('modal').classList.add('show');modalSave=saveFn}
+function closeModal(){$('modal').classList.remove('show');modalSave=null}
+function val(id){return $(id)?.value??''}
+function staffForm(s={}){
+ const restDays=s.restDays||[];
+ return '<div class="field-grid"><div class="field"><label>Full name *</label><input id="fName" value="'+esc(s.name||'')+'" required></div><div class="field"><label>Staff category</label><select id="fRole">'+['Nursing','Organizer'].map(x=>'<option '+((s.role||'Nursing')===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div><div class="field"><label>Work location</label><select id="fDept">'+state.center.stations.map(x=>'<option '+(s.department===x?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select></div><div class="field"><label>Shift preference</label><select id="fPref">'+['Rotating','Morning fixed','Evening fixed','Night fixed','Full day fixed'].map(x=>'<option '+((s.preference||'Rotating')===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div><div class="field"><label>Weekly rest pattern</label><select id="fRest">'+['Flexible','Fixed 5 on / 2 off'].map(x=>'<option '+((s.restPattern||'Flexible')===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div><div class="field"><label>Weekly target hours</label><input id="fHours" type="number" min="1" max="84" value="'+(s.targetHours||40)+'"></div><div class="field full"><label>Fixed rest days (select two for a fixed pattern)</label><div class="tag-list">'+weekdays.map((x,i)=>'<label class="tag"><input type="checkbox" class="rest-day" value="'+i+'" '+(restDays.includes(i)?'checked':'')+'> '+x+'</label>').join('')+'</div></div><div class="field"><label>Status</label><select id="fActive"><option value="true" '+(s.active!==false?'selected':'')+'>Active</option><option value="false" '+(s.active===false?'selected':'')+'>Inactive</option></select></div></div>';
+}
+function leaveForm(){return '<div class="field-grid"><div class="field full"><label>Employee *</label><select id="lStaff">'+state.staff.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('')+'</select></div><div class="field"><label>Leave type</label><select id="lType"><option>Medical</option><option>Absence</option><option>Annual leave</option></select></div><div class="field"><label>Start date</label><input id="lStart" type="date" value="'+iso(today)+'"></div><div class="field"><label>End date</label><input id="lEnd" type="date" value="'+iso(today)+'"></div><div class="field full"><label>Notes (optional)</label><input id="lNotes" placeholder="Reference or short note"></div></div>'}
+function generate(){
+ const active=state.staff.filter(s=>s.active!==false);if(!active.length){toast('Add at least one active employee first.');return}
+ const m=monthBounds(currentMonth()),entries=[],warnings=[],workload=new Map(active.map(s=>[s.id,{hours:0,evening:0,night:0,days:0}]));
+ const byDay=new Map();let rotation=0;
+ for(let date=new Date(m.start);date<=m.end;date=addDays(date,1)){
+  const key=iso(date),dow=date.getDay(),weekNo=Math.floor((date.getDate()-1+dow)/7),daily=[];
+  const available=active.filter(s=>!leaveFor(s.id,key));
+  const unavailable=active.filter(s=>leaveFor(s.id,key));
+  for(const s of unavailable){const leave=leaveFor(s.id,key);daily.push({date:key,staffId:s.id,shift:-2,station:s.department||'',leaveType:leave.type})}
+  let pool=available.map(s=>({s,score:(workload.get(s.id).hours/(Number(s.targetHours)||40))+Math.random()*.12}));
+  pool.sort((a,b)=>a.score-b.score);
+  const assigned=new Set();
+  for(let si=0;si<activeShiftCount();si++){
+   const candidates=pool.filter(x=>!assigned.has(x.s.id)&&isEligible(x.s,dow,weekNo));
+   const shiftSlots=Math.max(1,Math.ceil(candidates.length/activeShiftCount()));
+   for(let slot=0;slot<shiftSlots&&candidates.length;slot++){
+    const pick=candidates.shift();if(!pick)break;
+    const s=pick.s;assigned.add(s.id);
+    const station=stationFor(s,rotation++);
+    daily.push({date:key,staffId:s.id,shift:si,station});
+    const w=workload.get(s.id);w.hours+=shiftHours(si);w.days++;if(si===1)w.evening++;if(si===2)w.night++;
+   }
+  }
+  for(const s of available){if(!assigned.has(s.id))daily.push({date:key,staffId:s.id,shift:-1,station:''})}
+  byDay.set(key,daily);entries.push(...daily);
+ }
+ const target=active.length*daysCount(m.start,m.end)*Math.max(1,state.center.coverage);
+ const filled=entries.filter(e=>e.shift>=0).length;
+ if(filled<target)warnings.push('Some shifts or locations may have gaps. Review daily coverage before publishing.');
+ state.schedule={month:currentMonth(),generatedAt:new Date().toISOString(),entries,warnings,publishedWeeks:[]};
+ save();week=-1;page='schedule';render();toast('Monthly schedule generated. Review coverage before publishing.');
+}
+function daysCount(a,b){return Math.round((b-a)/86400000)+1}
+function isEligible(s,dow,weekNo){
+ if(s.restPattern==='Fixed 5 on / 2 off'&&s.restDays?.length===2&&s.restDays.includes(dow))return false;
+ if(s.preference==='Morning fixed'&&activeShiftCount()>1)return true;
+ if(s.preference==='Evening fixed'&&activeShiftCount()>1)return true;
+ if(s.preference==='Night fixed'&&activeShiftCount()>2)return true;
+ return true;
+}
+function stationFor(s,n){const arr=state.center.stations;if(!arr.length)return '';return s.department&&arr.includes(s.department)?s.department:arr[n%arr.length]}
+function exportBackup(){const blob=new Blob([JSON.stringify({...state,exportedAt:new Date().toISOString()},null,2)],{type:'application/json'});download(blob,'dawam-backup-'+iso(today)+'.json')}
+function download(blob,name){const a=document.createElement('a');const u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+function exportCsv(){const sch=ensureSchedule();if(!sch){toast('Generate a schedule first.');return}const rows=[['Date','Employee','Shift','Start','End','Location','Status']];sch.entries.forEach(e=>{const s=staffById(e.staffId);rows.push([e.date,s?.name||'',e.shift>=0?shiftName(e.shift):e.shift===-1?'Rest':e.leaveType,e.shift>=0?state.center.shifts[e.shift].start:'',e.shift>=0?state.center.shifts[e.shift].end:'',e.station,e.shift===-2?'Leave':e.shift===-1?'Rest':'Scheduled'])});const csv=rows.map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');download(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),'dawam-schedule-'+currentMonth()+'.csv')}
+function wirePage(){
+ $('view').querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>action(b.dataset.action)));
+ $('view').querySelectorAll('[data-week]').forEach(b=>b.addEventListener('click',()=>{week=b.dataset.week==='all'?-1:Number(b.dataset.week);render()}));
+ $('monthPick')?.addEventListener('change',e=>{state.settings.month=e.target.value;week=-1;save();render()});
+ $('staffSearch')?.addEventListener('input',e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('#view tbody tr').forEach(tr=>tr.style.display=tr.textContent.toLowerCase().includes(q)?'':'none')});
+}
+function action(a){
+ if(a==='go-schedule'){page='schedule';week=-1;render();return}
+ if(a==='go-center'){page='center';render();return}
+ if(a==='add-staff'){openModal('Add employee',staffForm(),()=>saveStaff(null));return}
+ if(a.startsWith('edit-staff:')){const id=a.split(':')[1],s=staffById(id);if(s)openModal('Edit employee',staffForm(s),()=>saveStaff(id));return}
+ if(a.startsWith('delete-staff:')){const id=a.split(':')[1];if(confirm('Delete this employee and their schedule/leave records?')){state.staff=state.staff.filter(s=>s.id!==id);state.leaves=state.leaves.filter(l=>l.staffId!==id);if(state.schedule)state.schedule.entries=state.schedule.entries.filter(e=>e.staffId!==id);save();render()}return}
+ if(a==='save-center'){saveCenter();return}
+ if(a==='add-station'){const n=val('newStation').trim();if(n&&!state.center.stations.includes(n)){state.center.stations.push(n);save();render()}return}
+ if(a.startsWith('remove-station:')){const i=Number(a.split(':')[1]);if(confirm('Remove this work location?')){state.center.stations.splice(i,1);save();render()}return}
+ if(a==='add-leave'){if(!state.staff.length){toast('Add staff first.');return}openModal('Add absence or leave',leaveForm(),saveLeave);return}
+ if(a.startsWith('delete-leave:')){state.leaves=state.leaves.filter(l=>l.id!==a.split(':')[1]);save();render();return}
+ if(a==='generate'){if(!confirm('Generate or replace the schedule for '+currentMonth()+'? Existing generated assignments for this month will be replaced.'))return;generate();return}
+ if(a==='publish'){const sch=ensureSchedule();if(!sch)return;const w=week<0?'all':String(week);if(!sch.publishedWeeks.includes(w))sch.publishedWeeks.push(w);save();toast('Marked as published in this local planner.');return}
+ if(a==='csv'){exportCsv();return}if(a==='print'){window.print();return}
+}
+function saveStaff(id){const name=val('fName').trim();if(!name){toast('Enter the employee name.');return false}const days=[...document.querySelectorAll('.rest-day:checked')].map(x=>Number(x.value));const restPattern=val('fRest');if(restPattern==='Fixed 5 on / 2 off'&&days.length!==2){toast('Select exactly two fixed rest days.');return false}
+ const data={name,role:val('fRole'),department:val('fDept'),preference:val('fPref'),restPattern,restDays:days,targetHours:Number(val('fHours'))||40,active:val('fActive')==='true'};
+ if(id){Object.assign(staffById(id),data)}else state.staff.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random()),...data});
+ state.schedule=null;save();closeModal();render();toast('Employee saved.');return true}
+function saveCenter(){
+ const c=state.center;c.name=val('centerName').trim();c.open=val('centerOpen');c.close=val('centerClose');c.shiftCount=Number(val('shiftCount'));c.coverage=Math.max(1,Number(val('coverage'))||1);
+ for(let i=0;i<3;i++){c.shifts[i].start=val('shiftStart'+i)||c.shifts[i].start;c.shifts[i].end=val('shiftEnd'+i)||c.shifts[i].end}
+ save();state.schedule=null;toast('Center settings saved. Generate the schedule again to apply changes.');render();
+}
+function saveLeave(){const staffId=val('lStaff'),start=val('lStart'),end=val('lEnd');if(!staffId||!start||!end||end<start){toast('Check employee and leave dates.');return false}state.leaves.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),staffId,type:val('lType'),start,end,notes:val('lNotes').trim()});state.schedule=null;save();closeModal();render();toast('Leave recorded. Regenerate the schedule to apply it.');return true}
+$('nav').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b){page=b.dataset.page;render()}});
+$('modalClose').onclick=closeModal;$('modalCancel').onclick=closeModal;$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
+$('modalSave').onclick=()=>{if(modalSave)modalSave()};
+$('exportBtn').onclick=exportBackup;$('importBtn').onclick=()=>$('fileInput').click();$('printBtn').onclick=()=>window.print();
+$('fileInput').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const v=JSON.parse(await f.text());if(!v||v.version!==1||!Array.isArray(v.staff)||!v.center)throw Error('Invalid backup format');if(!confirm('Restore this backup and replace all current DAWAM data on this device?'))return;state=v;save();page='dashboard';render();toast('Backup restored.')}catch(err){toast('Could not restore: '+err.message)}finally{e.target.value=''}});
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+render();
+})();
+</script>
+</body>
+</html>
