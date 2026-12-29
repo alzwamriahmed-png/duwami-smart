@@ -36,6 +36,7 @@
 (()=>{
 'use strict';
 const KEY='dawam.local.v1';
+try{if(localStorage.getItem('dawam.legacy.cleaned.v1')!=='yes'){for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k==='duwam-local-accounts-v1'||k==='duwam-active-user'||k==='duwam-scheduler-v1'||k?.startsWith('duwam-scheduler-v1-'))localStorage.removeItem(k)}localStorage.setItem('dawam.legacy.cleaned.v1','yes')}}catch{}
 const $=id=>document.getElementById(id);
 const today=new Date();today.setHours(0,0,0,0);
 const iso=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
