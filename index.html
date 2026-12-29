@@ -44,7 +44,7 @@ const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const monthName=d=>d.toLocaleDateString('en-US',{month:'long',year:'numeric'});
 const weekdays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const defaultState=()=>({version:1,center:{name:'',open:'07:30',close:'21:30',shiftCount:2,shifts:[{name:'Morning',start:'07:30',end:'14:30'},{name:'Evening',start:'14:30',end:'21:30'},{name:'Night',start:'21:30',end:'06:30'}],stations:['Male Nursing Room','Female Nursing Room','Triage','EPI'],coverage:1},staff:[],leaves:[],schedule:null,settings:{month:iso(new Date(today.getFullYear(),today.getMonth(),1)).slice(0,7)}});
-let state=load(),page='dashboard',week=0,modalSave=null;
+let state=load(),page='dashboard',week=-1,modalSave=null;
 function load(){try{const v=JSON.parse(localStorage.getItem(KEY));return v&&v.version===1?{...defaultState(),...v,center:{...defaultState().center,...v.center}}:defaultState()}catch{return defaultState()}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));return true}catch(e){toast('Storage is full. Export a backup and remove old data.');return false}}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -113,43 +113,60 @@ function staffForm(s={}){
 function leaveForm(){return '<div class="field-grid"><div class="field full"><label>Employee *</label><select id="lStaff">'+state.staff.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('')+'</select></div><div class="field"><label>Leave type</label><select id="lType"><option>Medical</option><option>Absence</option><option>Annual leave</option></select></div><div class="field"><label>Start date</label><input id="lStart" type="date" value="'+iso(today)+'"></div><div class="field"><label>End date</label><input id="lEnd" type="date" value="'+iso(today)+'"></div><div class="field full"><label>Notes (optional)</label><input id="lNotes" placeholder="Reference or short note"></div></div>'}
 function generate(){
  const active=state.staff.filter(s=>s.active!==false);if(!active.length){toast('Add at least one active employee first.');return}
- const m=monthBounds(currentMonth()),entries=[],warnings=[],workload=new Map(active.map(s=>[s.id,{hours:0,evening:0,night:0,days:0}]));
- const byDay=new Map();let rotation=0;
+ const m=monthBounds(currentMonth()),entries=[],warnings=[],workload=new Map(active.map(s=>[s.id,{hours:0,shift:[0,0,0],weekShift:{}}]));
+ let rotation=0;
  for(let date=new Date(m.start);date<=m.end;date=addDays(date,1)){
   const key=iso(date),dow=date.getDay(),weekNo=Math.floor((date.getDate()-1+dow)/7),daily=[];
   const available=active.filter(s=>!leaveFor(s.id,key));
   const unavailable=active.filter(s=>leaveFor(s.id,key));
   for(const s of unavailable){const leave=leaveFor(s.id,key);daily.push({date:key,staffId:s.id,shift:-2,station:s.department||'',leaveType:leave.type})}
-  let pool=available.map(s=>({s,score:(workload.get(s.id).hours/(Number(s.targetHours)||40))+Math.random()*.12}));
-  pool.sort((a,b)=>a.score-b.score);
+  const eligible=available.filter(s=>isEligible(s,dow,weekNo));
   const assigned=new Set();
   for(let si=0;si<activeShiftCount();si++){
-   const candidates=pool.filter(x=>!assigned.has(x.s.id)&&isEligible(x.s,dow,weekNo));
-   const shiftSlots=Math.max(1,Math.ceil(candidates.length/activeShiftCount()));
-   for(let slot=0;slot<shiftSlots&&candidates.length;slot++){
-    const pick=candidates.shift();if(!pick)break;
-    const s=pick.s;assigned.add(s.id);
+   const remainingShifts=activeShiftCount()-si;
+   let candidates=eligible.filter(s=>!assigned.has(s.id)&&preferredFor(s,si));
+   candidates.sort((a,b)=>{
+    const wa=workload.get(a.id),wb=workload.get(b.id);
+    const ca=wa.weekShift[weekNo+':'+si]||0,cb=wb.weekShift[weekNo+':'+si]||0;
+    return (wa.hours/Math.max(1,Number(a.targetHours)||40)+ca*.22+Math.random()*.035)-(wb.hours/Math.max(1,Number(b.targetHours)||40)+cb*.22+Math.random()*.035);
+   });
+   const remaining=eligible.filter(s=>!assigned.has(s.id)).length;
+   const slots=si===activeShiftCount()-1?candidates.length:Math.ceil(remaining/remainingShifts);
+   for(let slot=0;slot<slots&&candidates.length;slot++){
+    const s=candidates.shift();if(!s)break;assigned.add(s.id);
     const station=stationFor(s,rotation++);
     daily.push({date:key,staffId:s.id,shift:si,station});
-    const w=workload.get(s.id);w.hours+=shiftHours(si);w.days++;if(si===1)w.evening++;if(si===2)w.night++;
+    const w=workload.get(s.id);w.hours+=shiftHours(si);w.shift[si]++;w.weekShift[weekNo+':'+si]=(w.weekShift[weekNo+':'+si]||0)+1;
    }
   }
   for(const s of available){if(!assigned.has(s.id))daily.push({date:key,staffId:s.id,shift:-1,station:''})}
-  byDay.set(key,daily);entries.push(...daily);
+  entries.push(...daily);
  }
- const target=active.length*daysCount(m.start,m.end)*Math.max(1,state.center.coverage);
- const filled=entries.filter(e=>e.shift>=0).length;
- if(filled<target)warnings.push('Some shifts or locations may have gaps. Review daily coverage before publishing.');
+ const coverage=Math.max(1,Number(state.center.coverage)||1),gaps=[];
+ for(let date=new Date(m.start);date<=m.end;date=addDays(date,1)){
+  const key=iso(date);
+  for(let si=0;si<activeShiftCount();si++){const count=entries.filter(e=>e.date===key&&e.shift===si).length;if(count<coverage)gaps.push(dateLabel(key)+' · '+shiftName(si))}
+ }
+ if(gaps.length)warnings.push('Coverage gaps: '+gaps.length+' shift/day slot(s) below the minimum staffing target. First gaps: '+gaps.slice(0,8).join(', '));
  state.schedule={month:currentMonth(),generatedAt:new Date().toISOString(),entries,warnings,publishedWeeks:[]};
- save();week=-1;page='schedule';render();toast('Monthly schedule generated. Review coverage before publishing.');
+ save();week=-1;page='schedule';render();toast(warnings.length?'Schedule generated with coverage gaps to review.':'Monthly schedule generated.');
 }
-function daysCount(a,b){return Math.round((b-a)/86400000)+1}
-function isEligible(s,dow,weekNo){
- if(s.restPattern==='Fixed 5 on / 2 off'&&s.restDays?.length===2&&s.restDays.includes(dow))return false;
- if(s.preference==='Morning fixed'&&activeShiftCount()>1)return true;
- if(s.preference==='Evening fixed'&&activeShiftCount()>1)return true;
- if(s.preference==='Night fixed'&&activeShiftCount()>2)return true;
+function preferredFor(s,si){
+ const p=s.preference||'Rotating';
+ if(p==='Morning fixed')return si===0;
+ if(p==='Evening fixed')return si===1;
+ if(p==='Night fixed')return si===2;
+ if(p==='Full day fixed')return si===0;
  return true;
+}
+function isEligible(s,dow,weekNo){
+ let rests=s.restDays||[];
+ if(s.restPattern!=='Fixed 5 on / 2 off'||rests.length!==2){
+  const pairs=[[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,2],[1,3],[1,4],[1,5],[1,6],[2,3],[2,4],[2,5],[2,6],[3,4],[3,5],[3,6],[4,5],[4,6],[5,6]];
+  const idx=Math.max(0,state.staff.findIndex(x=>x.id===s.id));
+  rests=pairs[(idx*5+weekNo*3)%pairs.length];
+ }
+ return !rests.includes(dow);
 }
 function stationFor(s,n){const arr=state.center.stations;if(!arr.length)return '';return s.department&&arr.includes(s.department)?s.department:arr[n%arr.length]}
 function exportBackup(){const blob=new Blob([JSON.stringify({...state,exportedAt:new Date().toISOString()},null,2)],{type:'application/json'});download(blob,'dawam-backup-'+iso(today)+'.json')}
@@ -183,7 +200,7 @@ function saveStaff(id){const name=val('fName').trim();if(!name){toast('Enter the
 function saveCenter(){
  const c=state.center;c.name=val('centerName').trim();c.open=val('centerOpen');c.close=val('centerClose');c.shiftCount=Number(val('shiftCount'));c.coverage=Math.max(1,Number(val('coverage'))||1);
  for(let i=0;i<3;i++){c.shifts[i].start=val('shiftStart'+i)||c.shifts[i].start;c.shifts[i].end=val('shiftEnd'+i)||c.shifts[i].end}
- save();state.schedule=null;toast('Center settings saved. Generate the schedule again to apply changes.');render();
+ state.schedule=null;save();toast('Center settings saved. Generate the schedule again to apply changes.');render();
 }
 function saveLeave(){const staffId=val('lStaff'),start=val('lStart'),end=val('lEnd');if(!staffId||!start||!end||end<start){toast('Check employee and leave dates.');return false}state.leaves.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),staffId,type:val('lType'),start,end,notes:val('lNotes').trim()});state.schedule=null;save();closeModal();render();toast('Leave recorded. Regenerate the schedule to apply it.');return true}
 $('nav').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b){page=b.dataset.page;render()}});
