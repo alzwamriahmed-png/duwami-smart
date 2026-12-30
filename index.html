@@ -32,7 +32,7 @@ html[dir="rtl"] th,html[dir="rtl"] td{text-align:right}html[dir="rtl"] .nav butt
 <div class="foot">DAWAM · Offline-first scheduling · Your data stays on this device</div>
 </div>
 <div class="modal-backdrop" id="modal"><div class="modal"><div class="modal-head"><h2 id="modalTitle">Add staff member</h2><button class="close" id="modalClose">✕</button></div><div id="modalBody"></div><div class="modal-actions"><button class="btn" id="modalCancel">Cancel</button><button class="btn primary" id="modalSave">Save</button></div></div></div>
-<div class="toast" id="toast"></div><input id="fileInput" type="file" accept="application/json,.json" class="hidden"><input id="staffImportFile" type="file" accept=".csv,.tsv,.txt,.jpg,.jpeg,.png,.webp,.heic,.heif,image/*,text/csv,text/tab-separated-values,text/plain" class="hidden">
+<div class="toast" id="toast"></div><input id="fileInput" type="file" accept="application/json,.json" class="hidden"><input id="staffImportFile" type="file" accept=".csv,.tsv,.txt,.json,.xlsx,.xls,.ods,.docx,.pdf,.rtf,.html,.htm,.xml,.jpg,.jpeg,.png,.webp,.heic,.heif,image/*,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden">
 <script>
 (()=>{
 'use strict';
@@ -333,22 +333,8 @@ function autoDetectStaffRows(tsv){
  }
  const seen=new Set();return out.sort((a,b)=>a.y-b.y).filter(r=>{const k=r.employeeNumber+'|'+r.name.toLowerCase();if(seen.has(k))return false;seen.add(k);return true}).map(({name,employeeNumber})=>({name,employeeNumber}));
 }
-async function runStaffOcr(file){
- if(!file||!file.type.startsWith('image/')){toast('Please choose a JPG or PNG image.');return}
- try{
-  toast('Detecting Name and St.No. columns automatically…');
-  const T=await loadTesseract(),worker=await T.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text'&&m.progress>.02){const t=$('toast');if(t)t.textContent='Reading roster… '+Math.round(m.progress*100)+'%'}}});
-  let result;try{result=await worker.recognize(file,{}, {text:true,tsv:true})}finally{await worker.terminate()}
-  const rows=autoDetectStaffRows(result.data.tsv);
-  if(!rows.length){
-   const raw=String(result.data.text||'').trim();
-   openModal('Could not match employee columns','<p class="hint">No reliable pairs were detected. The image was not saved. Check that the table has headers like <b>St.No.</b> and <b>Name</b>, and try a clear, straight image.</p><div class="field"><label>Recognized text (for checking)</label><textarea rows="8" dir="auto">'+esc(raw)+'</textarea></div><p class="hint">You can still import a CSV/TSV file or enter employees manually.</p>',()=>false);
-   $('modalSave').textContent='Close';$('modalSave').onclick=closeModal;return;
-  }
-  const lines=rows.map(r=>r.name+', '+r.employeeNumber);
-  openModal('Review automatically detected employees','<p class="hint">Detected columns by their headings: <b>St.No.</b> → Employee number, <b>Name</b> → Employee name. Check the pairs before saving.</p><div class="field"><label>Employee name, employee number</label><textarea id="bulkNames" rows="14" dir="auto">'+esc(lines.join('\n'))+'</textarea></div>',bulkSaveStaff);
- }catch(err){toast('Image reading failed. Try a clear JPG or PNG image.')}
-}
+async function runStaffOcr(file){return importStaffFile(file)}
+
 function parseStaffImport(raw){
  const lines=String(raw||'').replace(/^\uFEFF/,'').split(/\r?\n/).filter(x=>x.trim());
  if(!lines.length)return [];
@@ -389,7 +375,7 @@ $('nav').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if
 $('modalClose').onclick=closeModal;$('modalCancel').onclick=closeModal;$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
 $('modalSave').onclick=()=>{if(modalSave)modalSave()};
 $('exportBtn').onclick=exportBackup;$('importBtn').onclick=()=>$('fileInput').click();$('printBtn').onclick=()=>window.print();
-$('staffImportFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{if(f.type.startsWith('image/')){await runStaffOcr(f);return}const rows=parseStaffImport(await f.text());if(!rows.length){toast('Paste at least one employee name and number.');return}openModal('Review imported employees','<div class="table-wrap"><table><thead><tr><th>Employee</th><th>Employee number</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.employeeNumber)+'</td></tr>').join('')+'</tbody></table></div><p class="hint">Review the file before saving. Duplicate names or numbers are skipped.</p>',()=>addImportedStaff(rows))}catch(err){toast('Could not read this file.')}finally{e.target.value=''}});
+$('staffImportFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{await importStaffFile(f)}finally{e.target.value=''}});
 $('fileInput').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const v=JSON.parse(await f.text());if(!v||v.version!==1||!Array.isArray(v.staff)||!v.center)throw Error('Invalid backup format');if(!confirm(tr('Restore this backup and replace all current DAWAM data on this device?')))return;state=v;save();page='dashboard';render();toast('Backup restored.')}catch(err){toast('Could not restore: '+err.message)}finally{e.target.value=''}});
 let appRegistration=null,updateReloading=false;
 async function checkAppUpdate(manual=false){
