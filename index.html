@@ -271,23 +271,26 @@ function ocrColumnLines(data){
  const lines=Array.isArray(data&&data.lines)?data.lines:[];
  return lines.map(x=>String(x.text||'').trim()).filter(Boolean);
 }
-let staffOcrFile=null,staffOcrImage=null,staffOcrCanvas=null,staffOcrCtx=null,staffOcrRegions={number:null,name:null},staffOcrActive='number',staffOcrDrag=null;
+let staffOcrFile=null,staffOcrImage=null,staffOcrCanvas=null,staffOcrCtx=null,staffOcrRegions={number:null,name:null},staffOcrActive='number',staffOcrDrag=null,staffOcrZoom=1,staffOcrBaseScale=1;
 function openStaffColumnPicker(file){
- staffOcrFile=file;staffOcrRegions={number:null,name:null};staffOcrActive='number';
- openModal('Select employee columns','<p class="hint">Select the full column containing employee numbers, then select the full column containing names. Drag over each column in the image.</p><div class="field"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:9px"><button type="button" class="btn primary" id="pickNumber">1 · Employee number</button><button type="button" class="btn" id="pickName">2 · Full name</button></div><div style="overflow:auto;max-height:58vh;border:1px solid var(--line,#ddd);border-radius:9px;background:#111"><canvas id="staffOcrCanvas" style="display:block;max-width:100%;height:auto;touch-action:none;margin:auto"></canvas></div><p class="hint" id="staffOcrHint">Drag to mark the employee-number column from its first to last row.</p><div id="staffOcrStatus" class="hint">Number column: not selected · Name column: not selected</div></div>',()=>startStaffColumnOcr());
+ staffOcrFile=file;staffOcrRegions={number:null,name:null};staffOcrActive='number';staffOcrZoom=1;
+ openModal('Select employee columns','<p class="hint">Select the full column containing employee numbers, then select the full column containing names. Drag over each column in the image.</p><div class="field"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:9px"><button type="button" class="btn primary" id="pickNumber">1 · Employee number</button><button type="button" class="btn" id="pickName">2 · Full name</button></div><div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0"><button type="button" class="btn" id="staffZoomOut" aria-label="Zoom out">−</button><input id="staffZoom" type="range" min="0.5" max="5" step="0.1" value="1" style="flex:1;min-width:100px"><button type="button" class="btn" id="staffZoomIn" aria-label="Zoom in">+</button><button type="button" class="btn" id="staffZoomReset">Fit</button><span id="staffZoomValue" class="hint">100%</span></div><div id="staffOcrViewport" style="overflow:auto;max-height:58vh;max-width:100%;border:1px solid var(--line,#ddd);border-radius:9px;background:#111;touch-action:pan-x pan-y"><canvas id="staffOcrCanvas" style="display:block;height:auto;touch-action:none;margin:0"></canvas></div><p class="hint" id="staffOcrHint">Drag to mark the employee-number column from its first to last row.</p><div id="staffOcrStatus" class="hint">Number column: not selected · Name column: not selected</div></div>',()=>startStaffColumnOcr());
  $('modalSave').textContent='Read selected columns';
  const img=new Image(),url=URL.createObjectURL(file);
  img.onload=()=>{
   staffOcrImage=img;staffOcrCanvas=$('staffOcrCanvas');
-  const maxW=Math.min(1100,window.innerWidth-54),scale=Math.min(1,maxW/img.naturalWidth);
-  staffOcrCanvas.width=Math.round(img.naturalWidth*scale);staffOcrCanvas.height=Math.round(img.naturalHeight*scale);
-  staffOcrCtx=staffOcrCanvas.getContext('2d');drawStaffOcrPicker();
+  staffOcrBaseScale=Math.min(1,Math.min(1100,window.innerWidth-54)/img.naturalWidth);
+  staffOcrCtx=staffOcrCanvas.getContext('2d');setStaffOcrZoom(1);
   URL.revokeObjectURL(url);
  };
  img.onerror=()=>{URL.revokeObjectURL(url);toast('Could not open this image. Try JPG or PNG.')};img.src=url;
  $('pickNumber').onclick=()=>{staffOcrActive='number';updateStaffOcrPicker()};
  $('pickName').onclick=()=>{staffOcrActive='name';updateStaffOcrPicker()};
  staffOcrCanvas=$('staffOcrCanvas');
+ $('staffZoom').oninput=e=>setStaffOcrZoom(Number(e.target.value));
+ $('staffZoomOut').onclick=()=>setStaffOcrZoom(Math.max(.5,staffOcrZoom-.25));
+ $('staffZoomIn').onclick=()=>setStaffOcrZoom(Math.min(5,staffOcrZoom+.25));
+ $('staffZoomReset').onclick=()=>setStaffOcrZoom(1);
  staffOcrCanvas.addEventListener('pointerdown',e=>{
   const r=staffOcrCanvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
   staffOcrDrag={x:Math.max(0,Math.min(1,x)),y:Math.max(0,Math.min(1,y))};staffOcrCanvas.setPointerCapture(e.pointerId);
@@ -298,6 +301,14 @@ function openStaffColumnPicker(file){
   staffOcrRegions[staffOcrActive]={x:Math.min(staffOcrDrag.x,x),y:Math.min(staffOcrDrag.y,y),w:Math.abs(x-staffOcrDrag.x),h:Math.abs(y-staffOcrDrag.y)};drawStaffOcrPicker();
  });
  staffOcrCanvas.addEventListener('pointerup',()=>{staffOcrDrag=null;updateStaffOcrPicker()});
+}
+function setStaffOcrZoom(value){
+ staffOcrZoom=Math.max(.5,Math.min(5,Number(value)||1));
+ if(!staffOcrImage||!staffOcrCanvas)return;
+ staffOcrCanvas.width=Math.max(1,Math.round(staffOcrImage.naturalWidth*staffOcrBaseScale*staffOcrZoom));
+ staffOcrCanvas.height=Math.max(1,Math.round(staffOcrImage.naturalHeight*staffOcrBaseScale*staffOcrZoom));
+ $('staffZoom').value=String(staffOcrZoom);$('staffZoomValue').textContent=Math.round(staffOcrZoom*100)+'%';
+ drawStaffOcrPicker();
 }
 function drawStaffOcrPicker(){
  if(!staffOcrCtx||!staffOcrImage)return;
