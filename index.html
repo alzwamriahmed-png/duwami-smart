@@ -528,8 +528,9 @@ function saveReviewedRoster(){
  return addImportedStaff(rows);
 }
 function importProgressText(ar,en){return currentLang==='ar'?ar:en}
+let importFoundCount=0;
 function showImportProgress(file){
- const box=$('importProgress');if(!box)return;
+ importFoundCount=0;const box=$('importProgress');if(!box)return;
  $('importProgressTitle').textContent=importProgressText('جارٍ قراءة ملف الموظفين','Reading employee file');
  $('importProgressSub').textContent=file.name;
  $('importProgressCount').textContent='0';
@@ -538,11 +539,12 @@ function showImportProgress(file){
  $('importProgressFill').style.width='4%';box.classList.add('show');
 }
 function updateImportProgress(info={}){
- const found=Number(info.found??0),fill=$('importProgressFill');$('importProgressCount').textContent=String(found);
+ if(info.found!==undefined)importFoundCount=Number(info.found)||0;
+ const found=importFoundCount,fill=$('importProgressFill');$('importProgressCount').textContent=String(found);
  if(info.stage==='pdf'){
   const total=Math.max(1,Number(info.total)||1),current=Number(info.current)||0;
   fill.style.width=Math.max(4,Math.round(current/total*94))+'%';
-  $('importProgressTitle').textContent=importProgressText('جارٍ قراءة صفحات الكشف','Reading roster pages');
+  $('importProgressTitle').textContent=found?importProgressText('تم العثور على '+found+' موظف — جارٍ الاستكمال','Found '+found+' employees — continuing'):importProgressText('جارٍ قراءة صفحات الكشف','Reading roster pages');
   $('importProgressDetail').textContent=importProgressText('صفحة '+current+' من '+total,'Page '+current+' of '+total);
  }else if(info.stage==='ocr'){
   fill.style.width=Math.max(8,Math.min(92,Number(info.percent)||8))+'%';
