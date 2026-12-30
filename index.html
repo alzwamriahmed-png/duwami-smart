@@ -137,7 +137,7 @@ const parseDate=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const monthName=d=>d.toLocaleDateString(currentLang==='ar'?'ar-OM':'en-US',{month:'long',year:'numeric'});
 const weekdays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-const defaultState=()=>({version:1,center:{name:'',open:'07:30',close:'21:30',shiftCount:2,shifts:[{name:'Morning',start:'07:30',end:'14:30'},{name:'Evening',start:'14:30',end:'21:30'},{name:'Night',start:'21:30',end:'06:30'}],stations:['Male Nursing Room','Female Nursing Room','Triage','EPI'],coverage:1},staff:[],leaves:[],schedule:null,settings:{month:iso(new Date(today.getFullYear(),today.getMonth(),1)).slice(0,7)}});
+const defaultState=()=>({version:1,center:{name:'',open:'07:30',close:'21:30',shiftCount:2,shifts:[{name:'Morning',start:'07:30',end:'14:30'},{name:'Evening',start:'14:30',end:'21:30'},{name:'Night',start:'21:30',end:'06:30'}],stations:['Examination Room / Triage','Male Treatment Room','Female Treatment Room','EPI / Vaccination','Antenatal Clinic','Chronic Disease Clinic','Supplies & Preparation'],coverage:1},staff:[],leaves:[],schedule:null,settings:{month:iso(new Date(today.getFullYear(),today.getMonth(),1)).slice(0,7)}});
 let state=load(),page='dashboard',week=-1,modalSave=null;
 function load(){try{const v=JSON.parse(localStorage.getItem(KEY));return v&&v.version===1?{...defaultState(),...v,center:{...defaultState().center,...v.center}}:defaultState()}catch{return defaultState()}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));return true}catch(e){toast('Storage is full. Export a backup and remove old data.');return false}}
@@ -291,8 +291,10 @@ function roleCanWorkAt(s,station,si){
  return false;
 }
 function fixedLocationFor(s){
- const role=roleOf(s),loc=String(s.department||'').trim();
- if(!loc)return '';
+ const role=roleOf(s),raw=String(s.department||'').trim();
+ if(!raw)return '';
+ const aliases={'Triage':'Examination Room / Triage','Male Nursing Room':'Male Treatment Room','Female Nursing Room':'Female Treatment Room','EPI':'EPI / Vaccination','Vaccination Room':'EPI / Vaccination','ANC':'Antenatal Clinic','CDC':'Chronic Disease Clinic','Supplies':'Supplies & Preparation'};
+ const loc=aliases[raw]||raw;
  if(role==='Nurses (SN)'&&['Examination Room / Triage','Male Treatment Room','Female Treatment Room','EPI / Vaccination','Antenatal Clinic','Chronic Disease Clinic'].includes(loc))return loc;
  if(role==='Medical Orderlies'&&['Supplies & Preparation','Examination Room / Triage'].includes(loc))return loc;
  return '';
@@ -327,9 +329,12 @@ function generate(){
   const coreStations=['Examination Room / Triage','Male Treatment Room','Female Treatment Room','EPI / Vaccination'];
   for(let si=0;si<activeShiftCount();si++){
    const clinical=si===0?[...coreStations,...(dow<=4?['Antenatal Clinic','Chronic Disease Clinic']:[])]:coreStations;
+   // Preserve every fixed-location nurse in their chosen department and shift.
+   for(const p of nurses.filter(p=>!used.has(p.id)&&fixedLocationFor(p)&&preferredFor(p,si)&&clinical.includes(fixedLocationFor(p))))assign(p,si,fixedLocationFor(p));
    for(const st of clinical){
-    for(let n=0;n<coverage;n++){
-     const candidates=pickFair(nurses.filter(p=>!used.has(p.id)&&preferredFor(p,si)&&(!fixedLocationFor(p)||fixedLocationFor(p)===st)),si,workload,wk);
+    let already=entries.filter(e=>e.date===key&&e.shift===si&&e.station===st).length;
+    for(let n=already;n<coverage;n++){
+     const candidates=pickFair(nurses.filter(p=>!used.has(p.id)&&preferredFor(p,si)&&!fixedLocationFor(p)),si,workload,wk);
      const chosen=candidates[0];
      if(chosen)assign(chosen,si,st);
      else warnings.push(dateLabel(key)+' · '+shiftName(si)+' · '+st+' (nursing coverage short)');
