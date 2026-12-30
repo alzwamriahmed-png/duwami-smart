@@ -336,7 +336,11 @@ function generate(){
   const assign=(p,si,st)=>{if(!p||used.has(p.id))return false;push(p,key,si,st);used.add(p.id);return true};
   const nurses=available.filter(p=>roleOf(p)==='Nurses (SN)');
   const coreStations=['Examination Room / Triage','Male Treatment Room','Female Treatment Room','EPI / Vaccination'];
-  for(let si=0;si<activeShiftCount();si++){
+  const shiftOrder=Array.from({length:activeShiftCount()},(_,i)=>i).sort((a,b)=>{
+   const start=(date.getDate()-1)%activeShiftCount();
+   return ((a-start+activeShiftCount())%activeShiftCount())-((b-start+activeShiftCount())%activeShiftCount());
+  });
+  for(const si of shiftOrder){
    const clinical=si===0?[...coreStations,...(dow<=4?['Antenatal Clinic','Chronic Disease Clinic']:[])]:coreStations;
    // Preserve every fixed-location nurse in their chosen department and shift.
    for(const p of nurses.filter(p=>!used.has(p.id)&&fixedLocationFor(p)&&preferredFor(p,si,wk)&&clinical.includes(fixedLocationFor(p))))assign(p,si,fixedLocationFor(p));
