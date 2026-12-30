@@ -88,6 +88,12 @@ html[dir="rtl"] th,html[dir="rtl"] td{text-align:right}html[dir="rtl"] .nav butt
  .roster-week{break-inside:avoid;box-shadow:none}.roster-table-scroll{overflow:visible}
  .roster-people-table{min-width:100%;font-size:8px}
 }
+
+.roster-key{margin:-6px 0 14px;padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:#fff}
+.roster-key summary{font-size:11px;font-weight:750;color:var(--green);cursor:pointer}
+.roster-key>div{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.roster-key span{font-size:10px;background:#f2f6f3;color:#52665d;padding:5px 7px;border-radius:6px}
+
 </style>
 </head>
 <body>
@@ -190,6 +196,7 @@ function schedulePage(){
  if(!sch)return header+monthControl+'<div class="card empty"><h2>No schedule yet / لا يوجد جدول بعد</h2><p>Complete center settings and employee details, then generate the full monthly roster.</p>'+btn('Set up center','go-center','btn')+' '+btn('Manage employees','go-staff','btn soft')+'</div>';
  const shortStation=st=>({'Examination Room / Triage':'TRI','Examination Room / Triage (orderly cover)':'TRI*','Male Treatment Room':'MTR','Female Treatment Room':'FTR','EPI / Vaccination':'EPI','Antenatal Clinic':'ANC','Chronic Disease Clinic':'CDC','Admin Office':'ADM','Supplies & Preparation':'SUP','School Health / Center day':'SCH-C','Schools (Off-site)':'SCHOOL','Community Health / Off-site':'COMM'}[st]||st||'—');
  const shiftCode=si=>si===0?'AM':si===1?'PM':si===2?'NIGHT':si===-1?'OFF':'LEAVE';
+ const roleCode=p=>({'Nurses (SN)':'SN','Nursing Supervisor (SSN)':'SSN','Community Health Nurses':'CHN','School Health Nurse':'SHN','Community Health Assistant':'CHA','Medical Orderlies':'MO'}[normalizeStaffRole(p.role||'')]||'OTHER');
  const shiftClass=si=>si===0?'morning-cell':si===1?'evening-cell':si===2?'night-cell':si===-1?'rest-cell':'leave-cell';
  const weeks=Array.from({length:4},(_,wi)=>{
   const from=wi*7+1,to=Math.min(m.end.getDate(),from+6),dates=[];
