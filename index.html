@@ -237,15 +237,12 @@ function prepareOcrImage(file){
   const url=URL.createObjectURL(file),img=new Image();
   img.onload=()=>{
    try{
-    // Detect and remove dark/empty margins so a small spreadsheet is not OCR'd
-    // together with large black areas around it (common in phone screenshots).
     const probe=document.createElement('canvas');probe.width=img.naturalWidth;probe.height=img.naturalHeight;
     const pctx=probe.getContext('2d',{willReadFrequently:true});pctx.drawImage(img,0,0);
     const pixels=pctx.getImageData(0,0,probe.width,probe.height).data;
     let minX=probe.width,minY=probe.height,maxX=-1,maxY=-1;
     for(let y=0;y<probe.height;y++)for(let x=0;x<probe.width;x++){
-     const i=(y*probe.width+x)*4;
-     const lum=(pixels[i]*299+pixels[i+1]*587+pixels[i+2]*114)/1000;
+     const i=(y*probe.width+x)*4,lum=(pixels[i]*299+pixels[i+1]*587+pixels[i+2]*114)/1000;
      if(lum>42){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y}
     }
     if(maxX<minX||maxY<minY){minX=0;minY=0;maxX=probe.width-1;maxY=probe.height-1}
@@ -253,28 +250,52 @@ function prepareOcrImage(file){
     minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);maxX=Math.min(probe.width-1,maxX+pad);maxY=Math.min(probe.height-1,maxY+pad);
     const cw=maxX-minX+1,ch=maxY-minY+1;
     const scale=Math.min(4,Math.max(2,Math.ceil(2400/Math.max(cw,ch))));
-    const canvas=document.createElement('canvas');canvas.width=cw*scale;canvas.height=ch*scale;
-    const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-    ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
-    ctx.drawImage(img,minX,minY,cw,ch,0,0,canvas.width,canvas.height);
-    canvas.toBlob(blob=>{URL.revokeObjectURL(url);blob?resolve(blob):reject(Error('Image conversion failed'))},'image/png');
+    const make=(x1,x2)=>{
+     const w=Math.max(1,Math.round((x2-x1)*cw)),c=document.createElement('canvas');
+     c.width=w*scale;c.height=ch*scale;
+     const ctx=c.getContext('2d');ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+     ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+     ctx.drawImage(img,minX+Math.round(x1*cw),minY,w,ch,0,0,c.width,c.height);
+     return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(Error('Image conversion failed')),'image/png'));
+    };
+    Promise.all([make(0,1),make(.075,.145),make(.135,.29)]).then(([full,number,name])=>{
+     URL.revokeObjectURL(url);resolve({full,number,name});
+    }).catch(err=>{URL.revokeObjectURL(url);reject(err)});
    }catch(err){URL.revokeObjectURL(url);reject(err)}
   };
   img.onerror=()=>{URL.revokeObjectURL(url);reject(Error('Image format cannot be decoded by this browser'))};
   img.src=url;
  });
 }
+function ocrColumnLines(data){
+ const lines=Array.isArray(data&&data.lines)?data.lines:[];
+ return lines.map(x=>String(x.text||'').trim()).filter(Boolean);
+}
 async function runStaffOcr(file){
  if(!file||!file.type.startsWith('image/'))return;
  try{
-  toast('Reading image…');
+  toast('Preparing table columns…');
+  const regions=await prepareOcrImage(file);
   const T=await loadTesseract();
-  const worker=await T.createWorker('ara+eng',1,{logger:m=>{if(m.status==='recognizing text'&&m.progress>.05)$('toast').textContent=translateText('Reading image…')+' '+Math.round(m.progress*100)+'%'}});
-  let result;try{const image=await prepareOcrImage(file);result=await worker.recognize(image)}finally{await worker.terminate()}
-  const raw=String(result.data.text||'').trim();
-  if(!raw){toast('OCR could not read this image. Try a clearer, well-lit photo.');return}
-  const detected=ocrRowsToText(raw);
-  openModal('Review detected text','<div class="field"><label>Detected text</label><textarea id="bulkNames" rows="12" dir="auto" placeholder="Ahmed, 10234&#10;Safa, 10235">'+esc(detected)+'</textarea><span class="hint">Review the extracted text. Each employee must have a name and employee number before saving.</span></div>',bulkSaveStaff);
+  const worker=await T.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text'&&m.progress>.05)$('toast').textContent=translateText('Reading image…')+' '+Math.round(m.progress*100)+'%'}});
+  let full,number,name;
+  try{
+   await worker.setParameters({tessedit_pageseg_mode:T.PSM.SINGLE_BLOCK});
+   full=await worker.recognize(regions.full);
+   await worker.setParameters({tessedit_pageseg_mode:T.PSM.SINGLE_COLUMN,tessedit_char_whitelist:'0123456789'});
+   number=await worker.recognize(regions.number);
+   await worker.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz .-\''});
+   name=await worker.recognize(regions.name);
+  }finally{await worker.terminate()}
+  const numberLines=ocrColumnLines(number.data).map(x=>x.replace(/\D/g,'')).filter(x=>/^\d{3,12}$/.test(x));
+  const nameLines=ocrColumnLines(name.data).map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>/[A-Za-z]{2,}/.test(x)&&!/(full name|name|employee)/i.test(x));
+  const paired=[];
+  const count=Math.min(numberLines.length,nameLines.length);
+  for(let i=0;i<count;i++)paired.push(nameLines[i]+', '+numberLines[i]);
+  const raw=String(full.data.text||'').trim();
+  const detected=paired.length?paired.join('\n'):ocrRowsToText(raw);
+  if(!detected.trim()){toast('No employee rows detected. Try cropping the table closer before importing.');return}
+  openModal('Review detected employees','<div class="field"><label>Names and employee numbers — edit before saving</label><textarea id="bulkNames" rows="14" dir="auto" placeholder="Ahmed, 10234&#10;Safa, 10235">'+esc(detected)+'</textarea><span class="hint">The app reads the staff-number and full-name columns separately, then pairs rows in order. Check every pair before saving.</span></div>',bulkSaveStaff);
  }catch(err){toast('Could not process this image. Use a clear JPG or PNG and ensure internet access is available for the first OCR load.')}
 }
 function parseStaffImport(raw){
