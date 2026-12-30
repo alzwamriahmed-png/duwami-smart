@@ -223,6 +223,7 @@ function rosterStations(){
  ];
 }
 function roleOf(s){return normalizeStaffRole(s.role||'Nurses (SN)')}
+function offsiteShiftFor(s){const p=s.preference||'Rotating';if(p==='Evening fixed')return activeShiftCount()>1?1:0;if(p==='Night fixed')return activeShiftCount()>2?2:0;return 0}
 function roleCanWorkAt(s,station,si){
  const role=roleOf(s);
  if(role==='Nurses (SN)')return ['Examination Room / Triage','Male Treatment Room','Female Treatment Room','EPI / Vaccination','Antenatal Clinic','Chronic Disease Clinic'].includes(station);
@@ -285,22 +286,22 @@ function generate(){
   for(const p of schoolStaff){
    const wkKey=String(wk)+':'+p.id;
    if(!schoolWeekDone.has(wkKey)){
-    const si=activeShiftCount()>1?(p.preference==='Evening fixed'?1:0):0;
-    if(preferredFor(p,si)){assign(p,si,'School Health / Center day');schoolWeekDone.add(wkKey)}
+    const si=offsiteShiftFor(p);
+    assign(p,si,'School Health / Center day');schoolWeekDone.add(wkKey)
    }else{
-    entries.push({date:key,staffId:p.id,shift:-3,station:'Schools (Off-site)'});
+    push(p,key,offsiteShiftFor(p),'Schools (Off-site)');
     used.add(p.id);
    }
   }
   // Community/social health staff are always off-site and never assigned to center rooms.
   available.filter(p=>roleOf(p)==='Community Health Nurses').forEach(p=>{
-   entries.push({date:key,staffId:p.id,shift:-3,station:'Community Health / Off-site'});used.add(p.id);
+   push(p,key,offsiteShiftFor(p),'Community Health / Off-site');used.add(p.id);
   });
   // Any staff not eligible for a center assignment are explicitly shown as off-site or rest.
   available.filter(p=>!used.has(p.id)).forEach(p=>{
    const role=roleOf(p);
-   if(role==='School Health Nurse'){entries.push({date:key,staffId:p.id,shift:-3,station:'Schools (Off-site)'})}
-   else if(role==='Community Health Assistant'){entries.push({date:key,staffId:p.id,shift:-3,station:'Community Health / Off-site'})}
+   if(role==='School Health Nurse'){push(p,key,offsiteShiftFor(p),'Schools (Off-site)')}
+   else if(role==='Community Health Assistant'){push(p,key,offsiteShiftFor(p),'Community Health / Off-site')}
    else entries.push({date:key,staffId:p.id,shift:-1,station:''});
   });
  }
