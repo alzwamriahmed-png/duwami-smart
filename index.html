@@ -308,7 +308,14 @@ function generate(){
   const nurses=available.filter(p=>roleOf(p)==='Nurses (SN)');
   for(let si=0;si<activeShiftCount();si++){
    const shiftNurses=nurses.filter(p=>!used.has(p.id)&&preferredFor(p,si));
-   const clinical=['Examination Room / Triage','Male Treatment Room','Female Treatment Room','EPI / Vaccination','Antenatal Clinic','Chronic Disease Clinic'];
+   // Morning and evening have deliberately different station sets.
+   // Antenatal and Chronic Disease clinics run mornings Sunday–Thursday only.
+   const coreStations=['Examination Room / Triage','Male Treatment Room','Female Treatment Room','EPI / Vaccination'];
+   const clinical=si===0
+    ? [...coreStations,...(dow<=4?['Antenatal Clinic','Chronic Disease Clinic']:[])]
+    : si===1
+     ? coreStations
+     : coreStations;
    for(const st of clinical){
     for(let n=0;n<coverage;n++){
      const candidates=pickFair(shiftNurses.filter(p=>!used.has(p.id)),si,workload,wk);
