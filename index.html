@@ -460,7 +460,8 @@ function pdfRosterRowsFromPage(items){
   const lineText=cells.map(x=>x.text).join(' ').replace(/\s+/g,' ').trim();
   if(!lineText)continue;
   const section=canonicalRosterRole(lineText);
-  if(section){activeRole=section;continue}
+  const containsEmployeeNumber=/\\b\\d{5}\\b/.test(lineText);
+  if(section&&!containsEmployeeNumber){activeRole=section;continue}
   const indexed=lineText.match(/^\s*\d{1,2}\s+(SSN|SN)\s+(\d{5})\s+(.+?)\s*$/i);
   const plain=lineText.match(/^\s*(\d{5})\s+(.+?)\s*$/);
   let employeeNumber='',name='',role=activeRole;
