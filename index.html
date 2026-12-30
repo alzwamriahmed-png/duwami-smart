@@ -348,13 +348,14 @@ function autoDetectStaffRows(tsv){
  const sorted=words.slice().sort((a,b)=>a.cy-b.cy),linesByY=[];
  for(const w of sorted){let line=linesByY.find(r=>Math.abs(r.cy-w.cy)<=Math.max(10,Math.min(r.height,w.height)*.8));if(!line){line={cy:w.cy,height:w.height,words:[]};linesByY.push(line)}line.words.push(w);line.cy=line.words.reduce((n,x)=>n+x.cy,0)/line.words.length;line.height=Math.max(line.height,w.height)}
  linesByY.sort((a,b)=>a.cy-b.cy);
- let nameX=null,idX=null,headerIndex=-1;
+ let nameX=null,idX=null,roleX=null,headerIndex=-1;
  for(let i=0;i<Math.min(linesByY.length,20);i++){
   const row=linesByY[i].words.slice().sort((a,b)=>a.cx-b.cx);
   for(let j=0;j<row.length;j++){
    const t=norm(row[j].text),next=norm(row[j+1]?.text);
    if(/^(stno|staffno|employeeno|employeeid|staffid|الرقم|رقمالموظف|الرقمالوظيفي)$/.test(t)||((/^(st|staff|employee)$/.test(t))&&/^(no|number|id)$/.test(next)))idX=row[j+1]&&/^(st|staff|employee)$/.test(t)?(row[j].cx+row[j+1].cx)/2:row[j].cx;
    if(/^(name|fullname|employeename|staffname|الاسم|اسمالموظف)$/.test(t)||(/^(full|employee|staff)$/.test(t)&&next==='name'))nameX=row[j+1]&&/^(full|employee|staff)$/.test(t)?(row[j].cx+row[j+1].cx)/2:row[j].cx;
+   if(/^(designation|jobtitle|position|role|المسمى|المسمىالوظيفي|الوظيفة)$/.test(t)||(/^(job|employment)$/.test(t)&&next==='title'))roleX=row[j+1]&&/^(job|employment)$/.test(t)?(row[j].cx+row[j+1].cx)/2:row[j].cx;
   }
   if(idX!==null&&nameX!==null){headerIndex=i;break}
  }
@@ -362,16 +363,19 @@ function autoDetectStaffRows(tsv){
  if(headerIndex>0){for(const prior of linesByY.slice(0,headerIndex)){const title=canonicalRosterRole(prior.words.map(w=>w.text).join(' '));if(title)activeRole=title}}
  for(const row of linesByY.slice(headerIndex>=0?headerIndex+1:0)){
   const ws=row.words.slice().sort((a,b)=>a.cx-b.cx);if(!ws.length)continue;
-  const rowText=ws.map(w=>w.text).join(' '),headingRole=canonicalRosterRole(rowText);
-  const hasNumber=ws.some(w=>/^[0-9٠-٩۰-۹][0-9٠-٩۰-۹\-\/]*$/.test(w.text));
+  const rowText=ws.map(w=>w.text).join(' '),hasNumber=ws.some(w=>/^[0-9٠-٩۰-۹][0-9٠-٩۰-۹\-\/]*$/.test(w.text));
+  const roleWords=roleX===null?[]:ws.filter(w=>Math.abs(w.cx-roleX)<=Math.max(24,w.width*1.2));
+  const rowRole=canonicalRosterRole(roleWords.map(w=>w.text).join(' '));
+  const headingRole=roleWords.length?rowRole:canonicalRosterRole(rowText);
   if(headingRole&&!hasNumber){activeRole=headingRole;continue}
   let numberParts=[],nameParts=[];
-  if(idX!==null&&nameX!==null){for(const w of ws){if(Math.abs(w.cx-idX)<=Math.abs(w.cx-nameX))numberParts.push(w);else nameParts.push(w)}}
-  else{numberParts=ws.filter(w=>/^[0-9٠-٩۰-۹][0-9٠-٩۰-۹\-\/]*$/.test(w.text));nameParts=ws.filter(w=>/[\p{L}]{2}/u.test(w.text))}
+  const dataWords=roleWords.length?ws.filter(w=>!roleWords.includes(w)) : ws;
+  if(idX!==null&&nameX!==null){for(const w of dataWords){if(Math.abs(w.cx-idX)<=Math.abs(w.cx-nameX))numberParts.push(w);else nameParts.push(w)}}
+  else{numberParts=dataWords.filter(w=>/^[0-9٠-٩۰-۹][0-9٠-٩۰-۹\-\/]*$/.test(w.text));nameParts=dataWords.filter(w=>/[\p{L}]{2}/u.test(w.text))}
   let number=numberParts.map(w=>digits(w.text).replace(/[^0-9]/g,'')).filter(Boolean).join('');
   let name=nameParts.map(w=>w.text).filter(t=>/[\p{L}]{2}/u.test(t)).join(' ').replace(/\s+/g,' ').trim();
   if(number.length<2||number.length>18||!name){const raw=ws.map(w=>w.text).join(' '),m=raw.match(/[0-9٠-٩۰-۹][0-9٠-٩۰-۹\s\-\/]{1,24}/);if(m){number=digits(m[0]).replace(/[^0-9]/g,'');name=raw.replace(m[0],' ').replace(/\s+/g,' ').trim()}}
-  const role=headingRole||activeRole||'Other';
+  const role=rowRole||headingRole||activeRole||'Other';
   if(name.length>=2&&number.length>=2&&!/^(name|full name|employee name|الاسم)$/i.test(name))out.push({name,employeeNumber:number,role,y:row.cy});
  }
  const seen=new Set();return out.sort((a,b)=>a.y-b.y).filter(r=>{const k=r.employeeNumber+'|'+r.name.toLocaleLowerCase();if(seen.has(k))return false;seen.add(k);return true}).map(({name,employeeNumber,role})=>({name,employeeNumber,role}));
