@@ -61,6 +61,8 @@ html[dir="rtl"] th,html[dir="rtl"] td{text-align:right}html[dir="rtl"] .nav butt
 .roster-week{margin:0 0 14px;padding:14px;overflow:hidden}
 .roster-week-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 .roster-week-head h2{font-size:15px;margin:0}.roster-week-head p{font-size:11px;color:var(--muted);margin:3px 0 0}.roster-week-head>span{font-size:10px;color:var(--muted);background:#f1f5f2;padding:5px 8px;border-radius:20px;white-space:nowrap}
+.roster-subweek{margin-top:12px}.roster-subweek-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px;padding:7px 9px;background:#f7faf8;border-radius:7px}.roster-subweek-head strong{font-size:11px}.roster-subweek-head span,.roster-group-note{font-size:9px;color:var(--muted)}.roster-group-note{margin:0 0 8px}.roster-week .roster-week-head{margin-bottom:6px}
+
 .roster-table-scroll{width:100%;overflow-x:auto;overscroll-behavior-x:contain;border:1px solid var(--line);border-radius:10px;-webkit-overflow-scrolling:touch}
 .roster-people-table{width:100%;min-width:620px;table-layout:fixed;border-collapse:separate;border-spacing:0}
 .roster-people-table th,.roster-people-table td{padding:5px 4px;text-align:center;white-space:normal;border-bottom:1px solid #edf1ed;border-right:1px solid #edf1ed;vertical-align:middle}
@@ -212,20 +214,20 @@ function schedulePage(){
    return '<div class="roster-cell '+shiftClass(si)+'" title="'+esc(full)+'"><strong>'+code+'</strong><small>'+esc(loc)+'</small></div>';
   }).join('');
  };
- const weekSections=visibleWeeks.map(w=>{
+ const roleOrder=['Nurses (SN)','Nursing Supervisor (SSN)','Community Health Nurses','School Health Nurse','Community Health Assistant','Medical Orderlies','Organizer','Other'];
+ const grouped=[...new Set(active.map(p=>normalizeStaffRole(p.role||'')))].sort((a,b)=>{
+  const ai=roleOrder.indexOf(a),bi=roleOrder.indexOf(b);
+  return (ai<0?999:ai)-(bi<0?999:bi)||a.localeCompare(b);
+ });
+ const weekTable=(w,people)=>{
   const dateHeads=w.dates.map(d=>'<th><span>'+weekdays[d.getDay()]+'</span><strong>'+d.getDate()+'</strong></th>').join('');
-  const roleOrder=['Nurses (SN)','Nursing Supervisor (SSN)','Community Health Nurses','School Health Nurse','Community Health Assistant','Medical Orderlies','Organizer','Other'];
-  const grouped=[...new Set(active.map(p=>normalizeStaffRole(p.role||'')))].sort((a,b)=>{
-   const ai=roleOrder.indexOf(a),bi=roleOrder.indexOf(b);
-   return (ai<0?999:ai)-(bi<0?999:bi)||a.localeCompare(b);
-  });
-  const body=grouped.map(role=>{
-   const people=active.filter(p=>normalizeStaffRole(p.role||'')===role);
-   const rows=people.map(p=>'<tr><th class="roster-employee"><strong>'+esc(p.name)+'</strong><small>'+esc(p.employeeNumber||'')+'</small></th>'+w.dates.map(d=>'<td>'+cellFor(p,d)+'</td>').join('')+'</tr>').join('');
-   const note=role==='Nursing Supervisor (SSN)'?'<small class="roster-group-note">Supervisory role · no operational duties assigned</small>':'';
-   return '<tr class="roster-role-divider"><th colspan="'+(w.dates.length+1)+'"><strong>'+esc(role)+'</strong> · '+people.length+' employee(s) '+note+'</th></tr>'+rows;
-  }).join('');
-  return '<section class="card roster-week"><div class="roster-week-head"><div><h2>Week '+(w.wi+1)+' / الأسبوع '+weekNames[w.wi]+'</h2><p>'+dateLabel(iso(w.dates[0]))+' – '+dateLabel(iso(w.dates[w.dates.length-1]))+'</p></div><span>'+w.dates.length+' days</span></div><div class="roster-table-scroll"><table class="roster-people-table"><thead><tr><th class="roster-employee-head">Employee / الموظف</th>'+dateHeads+'</tr></thead><tbody>'+body+'</tbody></table></div></section>';
+  const body=people.map(p=>'<tr><th class="roster-employee"><strong>'+esc(p.name)+'</strong><small>'+esc(p.employeeNumber||'')+'</small></th>'+w.dates.map(d=>'<td>'+cellFor(p,d)+'</td>').join('')+'</tr>').join('');
+  return '<div class="roster-subweek"><div class="roster-subweek-head"><strong>Week '+(w.wi+1)+' / الأسبوع '+weekNames[w.wi]+'</strong><span>'+dateLabel(iso(w.dates[0]))+' – '+dateLabel(iso(w.dates[w.dates.length-1]))+'</span></div><div class="roster-table-scroll"><table class="roster-people-table"><thead><tr><th class="roster-employee-head">Employee / الموظف</th>'+dateHeads+'</tr></thead><tbody>'+body+'</tbody></table></div></div>';
+ };
+ const weekSections=grouped.map(role=>{
+  const people=active.filter(p=>normalizeStaffRole(p.role||'')===role);
+  const note=role==='Nursing Supervisor (SSN)'?'<p class="roster-group-note">Supervisory role · no operational duties assigned</p>':'';
+  return '<section class="card roster-week"><div class="roster-week-head"><div><h2>'+esc(role)+'</h2><p>'+people.length+' employee(s) · Full monthly roster</p></div><span>'+month+'</span></div>'+note+visibleWeeks.map(w=>weekTable(w,people)).join('')+'</section>';
  }).join('');
  const shiftInfo='<div class="roster-legend"><span><b class="morning-key">AM</b> Morning / صباحي</span><span><b class="evening-key">PM</b> Evening / مسائي</span>'+(activeShiftCount()>2?'<span><b class="night-key">N</b> Night / ليلي</span>':'')+'<span><b class="rest-key">OFF</b> Rest / راحة</span><span><b class="leave-key">L</b> Leave / إجازة</span><small>Location codes are shown inside each cell. Tap or hold a cell to view its full location.</small></div>';
  const periodDates=visibleWeeks.flatMap(w=>w.dates),keys=periodDates.map(iso);
