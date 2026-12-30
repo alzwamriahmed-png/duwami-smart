@@ -153,7 +153,11 @@ function schedulePage(){
  const dates=[];for(let d=new Date(start);d<=end;d=addDays(d,1)){if(d.getMonth()===m.start.getMonth())dates.push(new Date(d))}
  const stations=rosterStations(),shiftCount=activeShiftCount(),centerName=state.center.name||'Health Center';
  const assignment=(date,si,station)=>{
-  const entries=sch.entries.filter(e=>e.date===iso(date)&&e.shift===si&&(e.station===station||(station==='Examination Room / Triage'&&e.station==='Examination Room / Triage (orderly cover)')||(!e.station&&station===stations[0])));
+  const special=station==='School Health / Schools'||station==='Community Health / Off-site';
+  const entries=sch.entries.filter(e=>e.date===iso(date)&&(special?si===0&&(
+   (station==='School Health / Schools'&&(e.station==='School Health / Center day'||e.station==='Schools (Off-site)'))||
+   (station==='Community Health / Off-site'&&e.station==='Community Health / Off-site')
+  ):e.shift===si&&(e.station===station||(station==='Examination Room / Triage'&&e.station==='Examination Room / Triage (orderly cover)')||(!e.station&&station===stations[0]))));
   return entries.map(e=>{const p=staffById(e.staffId);return p?'<span class="unified-person">'+esc(p.name)+'</span>':''}).filter(Boolean).join('');
  };
  const rows=stations.map(st=>'<tr><th class="unified-location">'+esc(st)+'</th>'+dates.map(d=>{
@@ -179,7 +183,7 @@ function staffRoleOptions(){return ['Nurses (SN)','Nursing Supervisor (SSN)','Co
 function normalizeStaffRole(value){
  const raw=String(value||'').trim(),key=raw.toLowerCase().replace(/[^a-z\p{L}]/gu,'');
  if(/^(ssn|nursingsupervisor|supervisingstaffnurse|seniornursingstaff)$/.test(key))return 'Nursing Supervisor (SSN)';
- if(/^(communityhealthnurses?|chn)$/.test(key))return 'Community Health Nurses';
+ if(/^(communityhealthnurses?|chn|socialhealth|socialhealthnurse|socialworker)$/.test(key))return 'Community Health Nurses';
  if(/^(schoolhealthnurses?|shn)$/.test(key))return 'School Health Nurse';
  if(/^(communityhealthassistants?|cha)$/.test(key))return 'Community Health Assistant';
  if(/^(medicalorderlies|medicalorderly|mo)$/.test(key))return 'Medical Orderlies';
