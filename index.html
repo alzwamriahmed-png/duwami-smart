@@ -448,36 +448,36 @@ function pdfRosterRowsFromPage(items){
  const grouped=[];
  for(const item of items){
   const y=item.y;
-  let line=grouped.find(r=>Math.abs(r.y-y)<2.8);
+  let line=grouped.find(r=>Math.abs(r.y-y)<3.5);
   if(!line){line={y,items:[]};grouped.push(line)}
   line.items.push(item);
  }
  grouped.sort((a,b)=>b.y-a.y);
  const out=[],warnings=[];let activeRole='';
  for(const line of grouped){
-  const cells=line.items.slice().sort((a,b)=>a.x-b.x);
-  const left=cells.filter(x=>x.x>=28&&x.x<165);
-  if(!left.length)continue;
-  const lineText=left.map(x=>x.text).join(' ').replace(/\\s+/g,' ').trim();
+  const cells=line.items.filter(x=>x.x<165).slice().sort((a,b)=>a.x-b.x);
+  if(!cells.length)continue;
+  const lineText=cells.map(x=>x.text).join(' ').replace(/\s+/g,' ').trim();
   if(!lineText)continue;
   const section=canonicalRosterRole(lineText);
-  const idCells=left.filter(x=>x.x>=60);
-  const employeeText=idCells.map(x=>x.text).join(' ').replace(/\\s+/g,' ').trim();
-  const hasId=/\\b\\d{4,8}\\b/.test(employeeText);
-  if(section&&!hasId){activeRole=section;continue}
-  if(!hasId){
-   if(activeRole&&/[\\p{L}]{2}/u.test(employeeText)&&employeeText.length<55&&!/\\b(team|room|unit|department|section|service)\\b/i.test(employeeText))warnings.push(employeeText+' — no employee number detected; not imported.');
+  if(section){activeRole=section;continue}
+  const indexed=lineText.match(/^\s*\d{1,2}\s+(SSN|SN)\s+(\d{5})\s+(.+?)\s*$/i);
+  const plain=lineText.match(/^\s*(\d{5})\s+(.+?)\s*$/);
+  let employeeNumber='',name='',role=activeRole;
+  if(indexed){
+   role=/^SSN$/i.test(indexed[1])?'Nursing Supervisor (SSN)':'Nurses (SN)';
+   employeeNumber=indexed[2];name=indexed[3];
+  }else if(plain){
+   employeeNumber=plain[1];name=plain[2];
+  }else{
+   const possible=lineText.replace(/^\d+\s+/,'').trim();
+   if(activeRole&&/^[\p{L}][\p{L} .'-]{1,48}$/u.test(possible)&&!/\b(team|room|unit|department|section|service|page|total|worked|balance)\b/i.test(possible)){
+    warnings.push(possible+' — no employee number detected; check the original roster.');
+   }
    continue;
   }
-  const match=employeeText.match(/(?:^|\\s)(\\d{4,8})(?=\\s|$)/);
-  if(!match)continue;
-  const employeeNumber=match[1];
-  const name=employeeText.slice(match.index+match[0].length).replace(/^\\s+/,'').replace(/\\s+/g,' ').trim();
-  if(name.length<2||!/[\\p{L}]{2}/u.test(name))continue;
-  const des=cells.filter(x=>x.x>=44&&x.x<63).map(x=>x.text).join(' ').toUpperCase().trim();
-  let role=activeRole;
-  if(/\\bSSN\\b/.test(des))role='Nursing Supervisor (SSN)';
-  else if(/\\bSN\\b/.test(des))role='Nurses (SN)';
+  name=name.replace(/\s+/g,' ').replace(/[|,;]+$/,'').trim();
+  if(!/^[\p{L}][\p{L} .'-]{1,58}$/u.test(name))continue;
   if(!role)role='Other';
   out.push({name,employeeNumber,role});
  }
@@ -490,9 +490,9 @@ async function pdfRoster(file){
   const page=await pdf.getPage(p),content=await page.getTextContent();
   const items=content.items.filter(x=>x.str&&x.str.trim()).map(x=>({text:x.str.trim(),x:x.transform[4],y:x.transform[5]}));
   let rows=pdfRosterRowsFromPage(items);
-  if(!rows.length){
+  if(!rows.length&&items.length===0){
    const scale=Math.max(1,Math.min(2,1800/Math.max(page.view[2],page.view[3]))),viewport=page.getViewport({scale}),canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(blob)rows=await recognizeRosterImage(blob);
-  }
+  }else if(!rows.length){rows.warnings=['Page '+p+': selectable PDF text was found, but no reliable employee rows were identified. No OCR guesses were imported.']}
   all.push(...rows);
  }
  const seen=new Set(),result=all.filter(r=>{const k=r.employeeNumber+'|'+r.name.toLocaleLowerCase();if(seen.has(k))return false;seen.add(k);return true});
