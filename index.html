@@ -343,14 +343,16 @@ function generate(){
    for(const st of clinical){
     let already=entries.filter(e=>e.date===key&&e.shift===si&&e.station===st).length;
     for(let n=already;n<coverage;n++){
-     const candidates=pickFair(nurses.filter(p=>!used.has(p.id)&&preferredFor(p,si)&&!fixedLocationFor(p)),si,workload,wk);
+     const candidates=pickFair(nurses.filter(p=>!used.has(p.id)&&preferredFor(p,si,wk)&&!fixedLocationFor(p)),si,workload,wk);
      const chosen=candidates[0];
      if(chosen)assign(chosen,si,st);
      else warnings.push(dateLabel(key)+' · '+shiftName(si)+' · '+st+' (nursing coverage short)');
     }
    }
-   const orderlies=pickFair(available.filter(p=>roleOf(p)==='Medical Orderlies'&&!used.has(p.id)&&preferredFor(p,si)&&(!fixedLocationFor(p)||fixedLocationFor(p)==='Supplies & Preparation')),si,workload,wk);
-   if(orderlies[0])assign(orderlies[0],si,'Supplies & Preparation');
+   const fixedOrderlies=available.filter(p=>roleOf(p)==='Medical Orderlies'&&!used.has(p.id)&&fixedLocationFor(p)==='Supplies & Preparation'&&preferredFor(p,si,wk));
+   fixedOrderlies.forEach(p=>assign(p,si,'Supplies & Preparation'));
+   const orderlies=pickFair(available.filter(p=>roleOf(p)==='Medical Orderlies'&&!used.has(p.id)&&preferredFor(p,si,wk)&&!fixedLocationFor(p)),si,workload,wk);
+   if(!fixedOrderlies.length&&orderlies[0])assign(orderlies[0],si,'Supplies & Preparation');
    if(si===0){
     const triageNurses=entries.filter(e=>e.date===key&&e.shift===0&&e.station==='Examination Room / Triage').length;
     if(triageNurses<coverage){
@@ -369,7 +371,7 @@ function generate(){
   available.filter(p=>roleOf(p)==='Community Health Nurses').forEach(p=>{push(p,key,offsiteShiftFor(p),'Community Health / Off-site');used.add(p.id)});
   available.filter(p=>roleOf(p)==='Community Health Assistant').forEach(p=>{push(p,key,offsiteShiftFor(p),'Community Health / Off-site');used.add(p.id)});
   available.filter(p=>roleOf(p)==='Nursing Supervisor (SSN)').forEach(p=>{used.add(p.id)});
-  available.filter(p=>!used.has(p.id)).forEach(p=>entries.push({date:key,staffId:p.id,shift:-1,station:''}));
+  available.filter(p=>!used.has(p.id)&&roleOf(p)!=='Portable Dental Team').forEach(p=>entries.push({date:key,staffId:p.id,shift:-1,station:''}));
  }
  const uniqueWarnings=[...new Set(warnings)];
  if(uniqueWarnings.length)warnings.splice(0,warnings.length,...uniqueWarnings.slice(0,120));
