@@ -271,10 +271,10 @@ function ocrColumnLines(data){
  const lines=Array.isArray(data&&data.lines)?data.lines:[];
  return lines.map(x=>String(x.text||'').trim()).filter(Boolean);
 }
-let staffOcrFile=null,staffOcrImage=null,staffOcrCanvas=null,staffOcrCtx=null,staffOcrRegions={number:null,name:null},staffOcrActive='number',staffOcrDrag=null,staffOcrZoom=1,staffOcrBaseScale=1;
+let staffOcrFile=null,staffOcrImage=null,staffOcrCanvas=null,staffOcrCtx=null,staffOcrRegions={number:null,name:null},staffOcrActive='number',staffOcrDrag=null,staffOcrZoom=1,staffOcrBaseScale=1,staffOcrMode='select',staffOcrPointers=new Map(),staffOcrPan=null,staffOcrPinch=null;
 function openStaffColumnPicker(file){
- staffOcrFile=file;staffOcrRegions={number:null,name:null};staffOcrActive='number';staffOcrZoom=1;
- openModal('Select employee columns','<p class="hint">Select the full column containing employee numbers, then select the full column containing names. Drag over each column in the image.</p><div class="field"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:9px"><button type="button" class="btn primary" id="pickNumber">1 · Employee number</button><button type="button" class="btn" id="pickName">2 · Full name</button></div><div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0"><button type="button" class="btn" id="staffZoomOut" aria-label="Zoom out">−</button><input id="staffZoom" type="range" min="0.5" max="5" step="0.1" value="1" style="flex:1;min-width:100px"><button type="button" class="btn" id="staffZoomIn" aria-label="Zoom in">+</button><button type="button" class="btn" id="staffZoomReset">Fit</button><span id="staffZoomValue" class="hint">100%</span></div><div id="staffOcrViewport" style="overflow:auto;max-height:58vh;max-width:100%;border:1px solid var(--line,#ddd);border-radius:9px;background:#111;touch-action:pan-x pan-y"><canvas id="staffOcrCanvas" style="display:block;height:auto;touch-action:none;margin:0"></canvas></div><p class="hint" id="staffOcrHint">Drag to mark the employee-number column from its first to last row.</p><div id="staffOcrStatus" class="hint">Number column: not selected · Name column: not selected</div></div>',()=>startStaffColumnOcr());
+ staffOcrFile=file;staffOcrRegions={number:null,name:null};staffOcrActive='number';staffOcrZoom=1;staffOcrMode='select';staffOcrPointers.clear();staffOcrPan=null;staffOcrPinch=null;
+ openModal('Select employee columns','<p class="hint">Select the full column containing employee numbers, then select the full column containing names. Drag over each column in the image.</p><div class="field"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:9px"><button type="button" class="btn primary" id="pickNumber">1 · Employee number</button><button type="button" class="btn" id="pickName">2 · Full name</button></div><div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0"><button type="button" class="btn primary" id="staffSelectMode">✚ Select area</button><button type="button" class="btn" id="staffMoveMode">✋ Move / pinch</button></div><div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0"><button type="button" class="btn" id="staffZoomOut" aria-label="Zoom out">−</button><input id="staffZoom" type="range" min="0.5" max="5" step="0.1" value="1" style="flex:1;min-width:100px"><button type="button" class="btn" id="staffZoomIn" aria-label="Zoom in">+</button><button type="button" class="btn" id="staffZoomReset">Fit</button><span id="staffZoomValue" class="hint">100%</span></div><div id="staffOcrViewport" style="overflow:auto;max-height:58vh;max-width:100%;border:1px solid var(--line,#ddd);border-radius:9px;background:#111;touch-action:none"><canvas id="staffOcrCanvas" style="display:block;height:auto;touch-action:none;margin:0"></canvas></div><p class="hint" id="staffOcrHint">Drag to mark the employee-number column from its first to last row.</p><div id="staffOcrStatus" class="hint">Number column: not selected · Name column: not selected</div></div>',()=>startStaffColumnOcr());
  $('modalSave').textContent='Read selected columns';
  const img=new Image(),url=URL.createObjectURL(file);
  img.onload=()=>{
@@ -291,17 +291,45 @@ function openStaffColumnPicker(file){
  $('staffZoomOut').onclick=()=>setStaffOcrZoom(Math.max(.5,staffOcrZoom-.25));
  $('staffZoomIn').onclick=()=>setStaffOcrZoom(Math.min(5,staffOcrZoom+.25));
  $('staffZoomReset').onclick=()=>setStaffOcrZoom(1);
+ $('staffSelectMode').onclick=()=>setStaffOcrMode('select');
+ $('staffMoveMode').onclick=()=>setStaffOcrMode('move');
  staffOcrCanvas.addEventListener('pointerdown',e=>{
+  e.preventDefault();staffOcrCanvas.setPointerCapture(e.pointerId);
+  staffOcrPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const vp=$('staffOcrViewport');
+  if(staffOcrPointers.size===2){
+   const pts=[...staffOcrPointers.values()],dx=pts[0].x-pts[1].x,dy=pts[0].y-pts[1].y;
+   staffOcrPinch={distance:Math.hypot(dx,dy),zoom:staffOcrZoom,midX:(pts[0].x+pts[1].x)/2,midY:(pts[0].y+pts[1].y)/2,scrollLeft:vp.scrollLeft,scrollTop:vp.scrollTop};
+   staffOcrDrag=null;staffOcrPan=null;return;
+  }
+  if(staffOcrMode==='move'){staffOcrPan={x:e.clientX,y:e.clientY,left:vp.scrollLeft,top:vp.scrollTop};return}
   const r=staffOcrCanvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
-  staffOcrDrag={x:Math.max(0,Math.min(1,x)),y:Math.max(0,Math.min(1,y))};staffOcrCanvas.setPointerCapture(e.pointerId);
+  staffOcrDrag={x:Math.max(0,Math.min(1,x)),y:Math.max(0,Math.min(1,y))};
  });
  staffOcrCanvas.addEventListener('pointermove',e=>{
-  if(!staffOcrDrag||!staffOcrImage)return;const r=staffOcrCanvas.getBoundingClientRect();
-  const x=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height));
+  if(!staffOcrPointers.has(e.pointerId))return;
+  staffOcrPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const vp=$('staffOcrViewport');
+  if(staffOcrPointers.size>=2&&staffOcrPinch){
+   const pts=[...staffOcrPointers.values()],dx=pts[0].x-pts[1].x,dy=pts[0].y-pts[1].y;
+   const distance=Math.max(1,Math.hypot(dx,dy)),ratio=distance/Math.max(1,staffOcrPinch.distance);
+   const next=Math.max(.5,Math.min(5,staffOcrPinch.zoom*ratio));
+   const midX=(pts[0].x+pts[1].x)/2,midY=(pts[0].y+pts[1].y)/2;
+   setStaffOcrZoom(next);
+   vp.scrollLeft=staffOcrPinch.scrollLeft+(staffOcrPinch.midX-midX);
+   vp.scrollTop=staffOcrPinch.scrollTop+(staffOcrPinch.midY-midY);
+   return;
+  }
+  if(staffOcrPan){vp.scrollLeft=staffOcrPan.left-(e.clientX-staffOcrPan.x);vp.scrollTop=staffOcrPan.top-(e.clientY-staffOcrPan.y);return}
+  if(!staffOcrDrag||!staffOcrImage)return;
+  const r=staffOcrCanvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
   staffOcrRegions[staffOcrActive]={x:Math.min(staffOcrDrag.x,x),y:Math.min(staffOcrDrag.y,y),w:Math.abs(x-staffOcrDrag.x),h:Math.abs(y-staffOcrDrag.y)};drawStaffOcrPicker();
  });
- staffOcrCanvas.addEventListener('pointerup',()=>{staffOcrDrag=null;updateStaffOcrPicker()});
+ const finishStaffTouch=e=>{staffOcrPointers.delete(e.pointerId);if(staffOcrPointers.size<2)staffOcrPinch=null;staffOcrDrag=null;staffOcrPan=null;updateStaffOcrPicker()};
+ staffOcrCanvas.addEventListener('pointerup',finishStaffTouch);
+ staffOcrCanvas.addEventListener('pointercancel',finishStaffTouch);
 }
+function setStaffOcrMode(mode){staffOcrMode=mode;$('staffSelectMode').className='btn'+(mode==='select'?' primary':'');$('staffMoveMode').className='btn'+(mode==='move'?' primary':'');$('staffOcrHint').textContent=mode==='select'?'Touch and drag to select the active column.':'Drag with one finger to move. Pinch with two fingers to zoom and move.';}
 function setStaffOcrZoom(value){
  staffOcrZoom=Math.max(.5,Math.min(5,Number(value)||1));
  if(!staffOcrImage||!staffOcrCanvas)return;
