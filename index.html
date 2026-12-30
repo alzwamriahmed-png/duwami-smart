@@ -14,7 +14,7 @@ html[dir="rtl"] th,html[dir="rtl"] td{text-align:right}html[dir="rtl"] .nav butt
 @media(max-width:900px){.shell{grid-template-columns:1fr;padding:14px 12px 36px;gap:13px}.side{position:sticky;top:68px;z-index:15;padding:6px;overflow:auto}.nav{display:flex;min-width:max-content}.nav button{padding:9px 11px;font-size:11px}.side-note{display:none}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.page-head h1{font-size:22px}.top-inner{min-height:62px}.top-actions button .wide{display:none}}
 @media(max-width:560px){.import-person{grid-template-columns:1fr 1fr}.import-person .field:last-child{grid-column:1/-1}.page-head{align-items:flex-start;flex-direction:column}.page-head .actions{width:100%}.page-head .actions .btn{flex:1}.field-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.card{padding:13px}.day{min-height:82px;padding:5px 3px}.assignment{font-size:8px;padding:3px}.calendar{gap:3px}.day-label{font-size:9px}.stat-value{font-size:24px}.top-actions button{padding:7px 8px}}
 @media print{.topbar,.side,.actions,.toolbar,.foot,.local-banner{display:none!important}.shell{display:block;padding:0}.card{box-shadow:none;break-inside:avoid}.content{width:100%}body{background:white}.calendar{gap:2px}.day{min-height:85px}}
-</style>
+.import-progress{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(7,30,25,.48);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}.import-progress.show{display:flex}.import-progress-card{width:min(100%,390px);background:var(--card,#fff);color:var(--text,#163b32);border:1px solid rgba(255,255,255,.65);border-radius:24px;padding:24px;box-shadow:0 24px 80px rgba(0,0,0,.2);text-align:center}.import-progress-icon{width:54px;height:54px;margin:0 auto 14px;border-radius:17px;background:#e4f3ed;display:grid;place-items:center;color:#16785e;font-size:25px;animation:importPulse 1.8s ease-in-out infinite}.import-progress-title{font-size:18px;font-weight:800;margin:0 0 7px}.import-progress-sub{font-size:12px;color:var(--muted,#71847d);margin-bottom:18px;overflow-wrap:anywhere}.import-progress-track{height:9px;border-radius:99px;background:#e9efec;overflow:hidden}.import-progress-fill{height:100%;width:4%;border-radius:99px;background:linear-gradient(90deg,#168367,#65c5a0);transition:width .35s ease}.import-progress-stats{display:flex;justify-content:space-between;gap:12px;margin-top:14px;font-size:12px;color:var(--muted,#71847d)}.import-progress-count{font-size:27px;line-height:1.1;font-weight:850;color:#16785e;font-variant-numeric:tabular-nums}.import-progress-count-label{font-size:11px;color:var(--muted,#71847d);margin-top:4px}@keyframes importPulse{50%{transform:scale(1.06);box-shadow:0 0 0 8px rgba(22,131,103,.08)}}@media(prefers-reduced-motion:reduce){.import-progress-icon{animation:none}.import-progress-fill{transition:none}}</style>
 </head>
 <body>
 <div class="app">
@@ -32,7 +32,7 @@ html[dir="rtl"] th,html[dir="rtl"] td{text-align:right}html[dir="rtl"] .nav butt
 <div class="foot">DAWAM · Offline-first scheduling · Your data stays on this device</div>
 </div>
 <div class="modal-backdrop" id="modal"><div class="modal"><div class="modal-head"><h2 id="modalTitle">Add staff member</h2><button class="close" id="modalClose">✕</button></div><div id="modalBody"></div><div class="modal-actions"><button class="btn" id="modalCancel">Cancel</button><button class="btn primary" id="modalSave">Save</button></div></div></div>
-<div class="toast" id="toast"></div><input id="fileInput" type="file" accept="application/json,.json" class="hidden"><input id="staffImportFile" type="file" accept=".csv,.tsv,.txt,.json,.xlsx,.xls,.ods,.docx,.pdf,.rtf,.html,.htm,.xml,.jpg,.jpeg,.png,.webp,.heic,.heif,image/*,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden">
+<div class="toast" id="toast"></div><div class="import-progress" id="importProgress" role="status" aria-live="polite" aria-atomic="true"><div class="import-progress-card"><div class="import-progress-icon">↥</div><h3 class="import-progress-title" id="importProgressTitle">Reading employee file…</h3><div class="import-progress-sub" id="importProgressSub"></div><div class="import-progress-track"><div class="import-progress-fill" id="importProgressFill"></div></div><div class="import-progress-stats"><div><div class="import-progress-count" id="importProgressCount">0</div><div class="import-progress-count-label" id="importProgressCountLabel">Employees found</div></div><div id="importProgressDetail">Preparing file…</div></div></div></div><input id="fileInput" type="file" accept="application/json,.json" class="hidden"><input id="staffImportFile" type="file" accept=".csv,.tsv,.txt,.json,.xlsx,.xls,.ods,.docx,.pdf,.rtf,.html,.htm,.xml,.jpg,.jpeg,.png,.webp,.heic,.heif,image/*,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden">
 <script>
 (()=>{
 'use strict';
@@ -439,8 +439,8 @@ function rosterLooseTextRows(raw){
  for(const line of lines){const clean=line.replace(/[|¦]/g,' ').replace(/\s+/g,' ').trim();if(!clean||/(st\.?\s*no|staff\s*no|employee\s*(id|no|number)|full\s*name|^\s*name\s*$)/i.test(clean))continue;const matches=[...clean.matchAll(/(?<!\d)\d{2,18}(?!\d)/g)];if(!matches.length)continue;const m=matches[matches.length-1],number=m[0],name=(clean.slice(0,m.index)+' '+clean.slice(m.index+number.length)).replace(/^\s*[\d.\-:]+\s*/,'').replace(/\s*[\d.\-:]+\s*$/,'').replace(/\s+/g,' ').trim();if(name.length>=2&&/[\p{L}]{2}/u.test(name))out.push({name,employeeNumber:number})}
  const seen=new Set();return out.filter(r=>{const k=r.employeeNumber+'|'+r.name.toLocaleLowerCase();if(seen.has(k))return false;seen.add(k);return true});
 }
-async function recognizeRosterImage(blob){
- const T=await loadTesseract(),worker=await T.createWorker('eng+ara',1,{logger:m=>{if(m.status==='recognizing text'&&m.progress>.02){const t=$('toast');if(t)t.textContent='Reading roster… '+Math.round(m.progress*100)+'%'}}});
+async function recognizeRosterImage(blob,onProgress){
+ const T=await loadTesseract(),worker=await T.createWorker('eng+ara',1,{logger:m=>{if(m.status==='recognizing text'&&m.progress>.02&&onProgress)onProgress({stage:'ocr',percent:Math.round(m.progress*100)})}});
  let result;try{result=await worker.recognize(blob,{}, {text:true,tsv:true})}finally{await worker.terminate()}
  let rows=autoDetectStaffRows(result.data.tsv);if(!rows.length)rows=rosterTextRows(result.data.text);if(!rows.length)rows=rosterLooseTextRows(result.data.text);return rows;
 }
@@ -484,25 +484,28 @@ function pdfRosterRowsFromPage(items){
  }
  out.warnings=warnings;return out;
 }
-async function pdfRoster(file){
+async function pdfRoster(file,onProgress){
  const pdfjs=await loadDawamLibrary('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js','pdfjsLib');pdfjs.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
- const pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise,all=[];
- for(let p=1;p<=Math.min(pdf.numPages,30);p++){
+ const pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise,all=[],total=Math.min(pdf.numPages,30);
+ if(onProgress)onProgress({stage:'pdf',current:0,total,found:0});
+ for(let p=1;p<=total;p++){
   const page=await pdf.getPage(p),content=await page.getTextContent();
   const items=content.items.filter(x=>x.str&&x.str.trim()).map(x=>({text:x.str.trim(),x:x.transform[4],y:x.transform[5]}));
   let rows=pdfRosterRowsFromPage(items);
   if(!rows.length&&items.length===0){
-   const scale=Math.max(1,Math.min(2,1800/Math.max(page.view[2],page.view[3]))),viewport=page.getViewport({scale}),canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(blob)rows=await recognizeRosterImage(blob);
+   const scale=Math.max(1,Math.min(2,1800/Math.max(page.view[2],page.view[3]))),viewport=page.getViewport({scale}),canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(blob)rows=await recognizeRosterImage(blob,onProgress);
   }else if(!rows.length){rows.warnings=['Page '+p+': selectable PDF text was found, but no reliable employee rows were identified. No OCR guesses were imported.']}
   all.push(...rows);
+  const seenPage=new Set(all.map(r=>r.employeeNumber+'|'+r.name.toLocaleLowerCase()));
+  if(onProgress)onProgress({stage:'pdf',current:p,total,found:seenPage.size});
  }
  const seen=new Set(),result=all.filter(r=>{const k=r.employeeNumber+'|'+r.name.toLocaleLowerCase();if(seen.has(k))return false;seen.add(k);return true});
  result.warnings=all.flatMap(r=>r.warnings||[]);return result;
 }
-async function extractRosterFile(file){
+async function extractRosterFile(file,onProgress){
  const ext=(file.name.split('.').pop()||'').toLowerCase(),type=file.type||'';
- if(type.startsWith('image/')||['jpg','jpeg','png','webp','bmp','tif','tiff','heic','heif'].includes(ext)){let blob=file;if(ext==='heic'||ext==='heif'){const conv=await loadDawamLibrary('https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js','heic2any');blob=await conv({blob:file,toType:'image/jpeg',quality:.9});if(Array.isArray(blob))blob=blob[0]}return recognizeRosterImage(blob)}
- if(ext==='pdf'||type==='application/pdf')return pdfRoster(file);
+ if(type.startsWith('image/')||['jpg','jpeg','png','webp','bmp','tif','tiff','heic','heif'].includes(ext)){let blob=file;if(ext==='heic'||ext==='heif'){const conv=await loadDawamLibrary('https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js','heic2any');blob=await conv({blob:file,toType:'image/jpeg',quality:.9});if(Array.isArray(blob))blob=blob[0]}return recognizeRosterImage(blob,onProgress)}
+ if(ext==='pdf'||type==='application/pdf')return pdfRoster(file,onProgress);
  if(['xlsx','xls','ods'].includes(ext)||/spreadsheet|excel|opendocument.spreadsheet/.test(type)){const XLSX=await loadDawamLibrary('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js','XLSX'),book=XLSX.read(await file.arrayBuffer(),{type:'array',cellText:true,cellDates:false}),rows=[];for(const sheet of book.SheetNames)rows.push(...rosterGridRows(XLSX.utils.sheet_to_json(book.Sheets[sheet],{header:1,raw:false,defval:''})));return rows}
  if(ext==='docx'||/wordprocessingml/.test(type)){const mammoth=await loadDawamLibrary('https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js','mammoth'),result=await mammoth.convertToHtml({arrayBuffer:await file.arrayBuffer()}),doc=new DOMParser().parseFromString(result.value,'text/html'),grid=[...doc.querySelectorAll('tr')].map(tr=>[...tr.querySelectorAll('th,td')].map(td=>td.textContent.trim()));let rows=rosterGridRows(grid);if(!rows.length)rows=rosterTextRows(doc.body.textContent);if(!rows.length)rows=rosterLooseTextRows(doc.body.textContent);return rows}
  if(['html','htm','xml'].includes(ext)||/text\/html|xml/.test(type)){const doc=new DOMParser().parseFromString(await file.text(),'text/html'),grid=[...doc.querySelectorAll('tr')].map(tr=>[...tr.querySelectorAll('th,td')].map(td=>td.textContent.trim()));let rows=rosterGridRows(grid);if(!rows.length)rows=rosterTextRows(doc.body.textContent);return rows}
@@ -524,7 +527,42 @@ function saveReviewedRoster(){
  if(!rows.length){toast('Enter at least one employee name and number.');return false}
  return addImportedStaff(rows);
 }
-async function importStaffFile(file){try{toast('Detecting file format and reading employee data…');const rows=await extractRosterFile(file);reviewRosterRows(rows)}catch(err){console.error(err);toast(err.message||'Could not read this file.')}}
+function importProgressText(ar,en){return currentLang==='ar'?ar:en}
+function showImportProgress(file){
+ const box=$('importProgress');if(!box)return;
+ $('importProgressTitle').textContent=importProgressText('جارٍ قراءة ملف الموظفين','Reading employee file');
+ $('importProgressSub').textContent=file.name;
+ $('importProgressCount').textContent='0';
+ $('importProgressCountLabel').textContent=importProgressText('موظف تم العثور عليه','Employees found');
+ $('importProgressDetail').textContent=importProgressText('جارٍ تجهيز الملف…','Preparing file…');
+ $('importProgressFill').style.width='4%';box.classList.add('show');
+}
+function updateImportProgress(info={}){
+ const found=Number(info.found??0),fill=$('importProgressFill');$('importProgressCount').textContent=String(found);
+ if(info.stage==='pdf'){
+  const total=Math.max(1,Number(info.total)||1),current=Number(info.current)||0;
+  fill.style.width=Math.max(4,Math.round(current/total*94))+'%';
+  $('importProgressTitle').textContent=importProgressText('جارٍ قراءة صفحات الكشف','Reading roster pages');
+  $('importProgressDetail').textContent=importProgressText('صفحة '+current+' من '+total,'Page '+current+' of '+total);
+ }else if(info.stage==='ocr'){
+  fill.style.width=Math.max(8,Math.min(92,Number(info.percent)||8))+'%';
+  $('importProgressTitle').textContent=importProgressText('جارٍ التعرف على النصوص','Recognizing text');
+  $('importProgressDetail').textContent=(Number(info.percent)||0)+'%';
+ }else{
+  fill.style.width='18%';$('importProgressDetail').textContent=importProgressText('جارٍ تحليل الأعمدة والبيانات','Analyzing columns and records');
+ }
+}
+function hideImportProgress(){const box=$('importProgress');if(box)box.classList.remove('show')}
+async function importStaffFile(file){
+ showImportProgress(file);
+ try{
+  const rows=await extractRosterFile(file,updateImportProgress);
+  updateImportProgress({stage:'done',found:rows.length});$('importProgressFill').style.width='100%';
+  $('importProgressTitle').textContent=importProgressText('اكتملت قراءة الملف','File reading complete');
+  $('importProgressDetail').textContent=importProgressText('جارٍ تجهيز قائمة المراجعة','Preparing review list');
+  await new Promise(resolve=>setTimeout(resolve,450));hideImportProgress();reviewRosterRows(rows);
+ }catch(err){hideImportProgress();console.error(err);toast(err.message||'Could not read this file.')}
+}
 async function runStaffOcr(file){return importStaffFile(file)}
 function parseStaffImport(raw){
  const lines=String(raw||'').replace(/^\uFEFF/,'').split(/\r?\n/).filter(x=>x.trim());
