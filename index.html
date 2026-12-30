@@ -65,6 +65,7 @@ html[dir="rtl"] th,html[dir="rtl"] td{text-align:right}html[dir="rtl"] .nav butt
 
 .roster-table-scroll{width:100%;overflow-x:auto;overscroll-behavior-x:contain;border:1px solid var(--line);border-radius:10px;-webkit-overflow-scrolling:touch}
 .roster-people-table{width:100%;min-width:620px;table-layout:fixed;border-collapse:separate;border-spacing:0}
+.roster-people-table{width:max-content;min-width:100%;table-layout:auto}.roster-people-table .roster-employee,.roster-people-table .roster-employee-head{position:sticky;left:0;z-index:2}.roster-people-table .roster-total,.roster-people-table .roster-total-head{min-width:55px;width:55px;background:#f7faf8;font-size:10px;font-weight:750}.roster-people-table .roster-hours{background:#eaf3ee;color:#17634f}.roster-people-table .roster-total-head{position:sticky;right:0;z-index:2}.roster-people-table td.roster-total{position:sticky;right:0;z-index:1}.roster-people-table td.roster-total:nth-last-child(2){right:55px}.roster-people-table td.roster-total:nth-last-child(3){right:110px}.roster-people-table td.roster-total:nth-last-child(4){right:165px}
 .roster-people-table th,.roster-people-table td{padding:5px 4px;text-align:center;white-space:normal;border-bottom:1px solid #edf1ed;border-right:1px solid #edf1ed;vertical-align:middle}
 .roster-people-table thead th{height:43px;background:#f7faf8;font-size:10px;color:var(--muted)}
 .roster-people-table thead th span,.roster-people-table thead th strong{display:block}.roster-people-table thead th strong{font-size:12px;color:var(--ink);margin-top:2px}
@@ -192,20 +193,20 @@ function leavePage(){
 }
 function schedulePage(){
  const sch=ensureSchedule(),m=monthBounds(currentMonth()),month=monthName(m.start),active=state.staff.filter(p=>p.active!==false);
- const header=head('ROSTER PLANNER','Monthly schedule','One monthly plan · four clear weekly sections.',btn('Generate monthly roster','generate','btn primary')+' '+btn('Save schedule','save-schedule','btn soft')+' '+btn('Share','share-schedule','btn'));
+ const header=head('ROSTER PLANNER','Monthly schedule','A complete monthly roster, grouped by job title.',btn('Generate monthly roster','generate','btn primary')+' '+btn('Save schedule','save-schedule','btn soft')+' '+btn('Share','share-schedule','btn'));
  const weekNames=['الأول','الثاني','الثالث','الرابع'];
- const monthControl='<div class="card schedule-controls"><div class="toolbar"><div class="toolbar-group"><label for="monthPick">Schedule month / شهر الجدول</label><input type="month" id="monthPick" value="'+currentMonth()+'"><strong>'+month+'</strong></div><div class="week-tabs"><button data-week="all" class="'+(week===-1?'active':'')+'">Full month / الشهر بالكامل</button>'+Array.from({length:4},(_,i)=>'<button data-week="'+i+'" class="'+(week===i?'active':'')+'">Week '+(i+1)+' / '+weekNames[i]+'</button>').join('')+'</div></div><p class="schedule-hint">The monthly roster is generated once. Each week below is a view of the same monthly schedule.</p></div>';
+ const monthControl='<div class="card schedule-controls"><div class="toolbar"><div class="toolbar-group"><label for="monthPick">Schedule month / شهر الجدول</label><input type="month" id="monthPick" value="'+currentMonth()+'"><strong>'+month+'</strong></div><div class="week-tabs"><button data-week="all" class="'+(week===-1?'active':'')+'">Full month / الشهر بالكامل</button>'+Array.from({length:4},(_,i)=>'<button data-week="'+i+'" class="'+(week===i?'active':'')+'">Week '+(i+1)+' / '+weekNames[i]+'</button>').join('')+'</div></div><p class="schedule-hint">Each job title has one continuous monthly table, matching the official duty-rota layout. Weekly buttons show a slice of the same roster.</p></div>';
  if(!sch)return header+monthControl+'<div class="card empty"><h2>No schedule yet / لا يوجد جدول بعد</h2><p>Complete center settings and employee details, then generate the full monthly roster.</p>'+btn('Set up center','go-center','btn')+' '+btn('Manage employees','go-staff','btn soft')+'</div>';
  const shortStation=st=>({'Examination Room / Triage':'TRI','Examination Room / Triage (orderly cover)':'TRI*','Male Treatment Room':'MTR','Female Treatment Room':'FTR','EPI / Vaccination':'EPI','Antenatal Clinic':'ANC','Chronic Disease Clinic':'CDC','Admin Office':'ADM','Supplies & Preparation':'SUP','School Health / Center day':'SCH-C','Schools (Off-site)':'SCHOOL','Community Health / Off-site':'COMM'}[st]||st||'—');
  const shiftCode=si=>si===0?'AM':si===1?'PM':si===2?'NIGHT':si===-1?'OFF':'LEAVE';
- const roleCode=p=>({'Nurses (SN)':'SN','Nursing Supervisor (SSN)':'SSN','Community Health Nurses':'CHN','School Health Nurse':'SHN','Community Health Assistant':'CHA','Medical Orderlies':'MO'}[normalizeStaffRole(p.role||'')]||'OTHER');
  const shiftClass=si=>si===0?'morning-cell':si===1?'evening-cell':si===2?'night-cell':si===-1?'rest-cell':'leave-cell';
- const weeks=Array.from({length:4},(_,wi)=>{
-  const from=wi*7+1,to=Math.min(m.end.getDate(),from+6),dates=[];
-  for(let n=from;n<=to;n++)dates.push(new Date(m.start.getFullYear(),m.start.getMonth(),n));
-  return {wi,dates,from,to};
- }).filter(x=>x.dates.length);
- const visibleWeeks=week===-1?weeks:weeks.filter(x=>x.wi===week);
+ const allDates=Array.from({length:m.end.getDate()},(_,i)=>new Date(m.start.getFullYear(),m.start.getMonth(),i+1));
+ const visibleDates=week===-1?allDates:allDates.filter(d=>Math.floor((d.getDate()-1)/7)===week);
+ const roleOrder=['Nurses (SN)','Nursing Supervisor (SSN)','Community Health Nurses','School Health Nurse','Community Health Assistant','Medical Orderlies','Portable Dental Team','Organizer','Other'];
+ const grouped=[...new Set(active.map(p=>normalizeStaffRole(p.role||'')))].sort((a,b)=>{
+  const ai=roleOrder.indexOf(a),bi=roleOrder.indexOf(b);
+  return (ai<0?999:ai)-(bi<0?999:bi)||a.localeCompare(b);
+ });
  const cellFor=(p,d)=>{
   const key=iso(d),es=sch.entries.filter(e=>e.staffId===p.id&&e.date===key);
   if(!es.length)return '<span class="roster-none">—</span>';
@@ -214,38 +215,24 @@ function schedulePage(){
    return '<div class="roster-cell '+shiftClass(si)+'" title="'+esc(full)+'"><strong>'+code+'</strong><small>'+esc(loc)+'</small></div>';
   }).join('');
  };
- const roleOrder=['Nurses (SN)','Nursing Supervisor (SSN)','Community Health Nurses','School Health Nurse','Community Health Assistant','Medical Orderlies','Organizer','Other'];
- const grouped=[...new Set(active.map(p=>normalizeStaffRole(p.role||'')))].sort((a,b)=>{
-  const ai=roleOrder.indexOf(a),bi=roleOrder.indexOf(b);
-  return (ai<0?999:ai)-(bi<0?999:bi)||a.localeCompare(b);
- });
- const weekTable=(w,people)=>{
-  const dateHeads=w.dates.map(d=>'<th><span>'+weekdays[d.getDay()]+'</span><strong>'+d.getDate()+'</strong></th>').join('');
-  const body=people.map(p=>'<tr><th class="roster-employee"><strong>'+esc(p.name)+'</strong><small>'+esc(p.employeeNumber||'')+'</small></th>'+w.dates.map(d=>'<td>'+cellFor(p,d)+'</td>').join('')+'</tr>').join('');
-  return '<div class="roster-subweek"><div class="roster-subweek-head"><strong>Week '+(w.wi+1)+' / الأسبوع '+weekNames[w.wi]+'</strong><span>'+dateLabel(iso(w.dates[0]))+' – '+dateLabel(iso(w.dates[w.dates.length-1]))+'</span></div><div class="roster-table-scroll"><table class="roster-people-table"><thead><tr><th class="roster-employee-head">Employee / الموظف</th>'+dateHeads+'</tr></thead><tbody>'+body+'</tbody></table></div></div>';
- };
- const weekSections=grouped.map(role=>{
+ const groupSections=grouped.map(role=>{
   const people=active.filter(p=>normalizeStaffRole(p.role||'')===role);
-  const note=role==='Nursing Supervisor (SSN)'?'<p class="roster-group-note">Supervisory role · no operational duties assigned</p>':'';
-  return '<section class="card roster-week"><div class="roster-week-head"><div><h2>'+esc(role)+'</h2><p>'+people.length+' employee(s) · Full monthly roster</p></div><span>'+month+'</span></div>'+note+visibleWeeks.map(w=>weekTable(w,people)).join('')+'</section>';
- }).join('');
- const shiftInfo='<div class="roster-legend"><span><b class="morning-key">AM</b> Morning / صباحي</span><span><b class="evening-key">PM</b> Evening / مسائي</span>'+(activeShiftCount()>2?'<span><b class="night-key">N</b> Night / ليلي</span>':'')+'<span><b class="rest-key">OFF</b> Rest / راحة</span><span><b class="leave-key">L</b> Leave / إجازة</span><small>Location codes are shown inside each cell. Tap or hold a cell to view its full location.</small></div>';
- const periodDates=visibleWeeks.flatMap(w=>w.dates),keys=periodDates.map(iso);
- const roleOrder=['Nurses (SN)','Nursing Supervisor (SSN)','Community Health Nurses','School Health Nurse','Community Health Assistant','Medical Orderlies','Organizer','Other'];
- const workload=[...new Set(active.map(p=>normalizeStaffRole(p.role||'')))].sort((a,b)=>{
-  const ai=roleOrder.indexOf(a),bi=roleOrder.indexOf(b);
-  return (ai<0?999:ai)-(bi<0?999:bi)||a.localeCompare(b);
- }).map(role=>{
-  const people=active.filter(p=>normalizeStaffRole(p.role||'')===role);
-  const rows=people.map(p=>{
-   const es=sch.entries.filter(e=>e.staffId===p.id&&keys.includes(e.date)),hours=es.reduce((n,e)=>n+(e.shift>=0?shiftHours(e.shift):0),0);
-   return '<tr><td><strong>'+esc(p.name)+'</strong></td><td>'+es.filter(e=>e.shift===0).length+'</td><td>'+es.filter(e=>e.shift===1).length+'</td><td>'+es.filter(e=>e.shift===2).length+'</td><td>'+es.filter(e=>e.shift===-1).length+'</td><td><strong>'+hours.toFixed(1)+' h</strong></td></tr>';
+  const note=role==='Nursing Supervisor (SSN)'?'<p class="roster-group-note">Supervisory role · no operational duties, shifts or work locations are assigned.</p>':'';
+  const dateHeads=visibleDates.map(d=>'<th><span>'+weekdays[d.getDay()]+'</span><strong>'+d.getDate()+'</strong></th>').join('');
+  const body=people.map(p=>{
+   const es=sch.entries.filter(e=>e.staffId===p.id&&visibleDates.some(d=>iso(d)===e.date));
+   const count=si=>es.filter(e=>e.shift===si).length;
+   const worked=es.filter(e=>e.shift>=0).length,rest=count(-1),leave=count(-2);
+   const hours=es.reduce((n,e)=>n+(e.shift>=0?shiftHours(e.shift):0),0);
+   return '<tr><th class="roster-employee"><strong>'+esc(p.name)+'</strong><small>'+esc(p.employeeNumber||'')+'</small></th>'+visibleDates.map(d=>'<td>'+cellFor(p,d)+'</td>').join('')+'<td class="roster-total">'+worked+'</td><td class="roster-total">'+rest+'</td><td class="roster-total">'+leave+'</td><td class="roster-total roster-hours">'+hours.toFixed(1)+'</td></tr>';
   }).join('');
-  return '<tr class="roster-role-divider"><th colspan="6">'+esc(role)+'</th></tr>'+rows;
+  const dateRange=visibleDates.length?dateLabel(iso(visibleDates[0]))+' – '+dateLabel(iso(visibleDates[visibleDates.length-1])):'';
+  return '<section class="card roster-week"><div class="roster-week-head"><div><h2>'+esc(role)+'</h2><p>'+people.length+' employee(s) · '+(week===-1?'Full monthly roster':'Weekly view of monthly roster')+'</p></div><span>'+month+'</span></div>'+note+'<div class="roster-subweek-head"><strong>'+(week===-1?'Complete month / الشهر كاملاً':'Week '+(week+1)+' / الأسبوع '+weekNames[week])+'</strong><span>'+dateRange+'</span></div><div class="roster-table-scroll"><table class="roster-people-table"><thead><tr><th class="roster-employee-head">Employee / الموظف</th>'+dateHeads+'<th class="roster-total-head">Worked</th><th class="roster-total-head">OFF</th><th class="roster-total-head">Leave</th><th class="roster-total-head">Hours</th></tr></thead><tbody>'+body+'</tbody></table></div></section>';
  }).join('');
- const summary='<details class="card unified-summary"><summary>Employee hours summary / ملخص ساعات الموظفين</summary><div class="table-wrap"><table><thead><tr><th>Employee / الموظف</th><th>AM</th><th>PM</th><th>Night</th><th>Rest</th><th>Hours</th></tr></thead><tbody>'+workload+'</tbody></table></div></details>';
+ const shiftInfo='<div class="roster-legend"><span><b class="morning-key">AM</b> Morning / صباحي</span><span><b class="evening-key">PM</b> Evening / مسائي</span>'+(activeShiftCount()>2?'<span><b class="night-key">N</b> Night / ليلي</span>':'')+'<span><b class="rest-key">OFF</b> Rest / راحة</span><span><b class="leave-key">L</b> Leave / إجازة</span><small>Each cell shows shift and work location. Worked, rest, leave and total hours appear at the end of every employee row.</small></div>';
+ const summary='<details class="card unified-summary"><summary>Employee hours summary / ملخص ساعات الموظفين</summary><div class="table-wrap"><table><thead><tr><th>Employee / الموظف</th><th>AM</th><th>PM</th><th>Night</th><th>Rest</th><th>Hours</th></tr></thead><tbody>'+grouped.map(role=>'<tr class="roster-role-divider"><th colspan="6">'+esc(role)+'</th></tr>'+active.filter(p=>normalizeStaffRole(p.role||'')===role).map(p=>{const es=sch.entries.filter(e=>e.staffId===p.id&&visibleDates.some(d=>iso(d)===e.date));const hours=es.reduce((n,e)=>n+(e.shift>=0?shiftHours(e.shift):0),0);return '<tr><td><strong>'+esc(p.name)+'</strong></td><td>'+es.filter(e=>e.shift===0).length+'</td><td>'+es.filter(e=>e.shift===1).length+'</td><td>'+es.filter(e=>e.shift===2).length+'</td><td>'+es.filter(e=>e.shift===-1).length+'</td><td><strong>'+hours.toFixed(1)+' h</strong></td></tr>'}).join('')).join('')+'</tbody></table></div></details>';
  const gaps=sch.warnings?.length?'<div class="local-banner schedule-warning"><strong>Coverage needs review / مراجعة التغطية</strong><p>'+esc(sch.warnings.length>1?sch.warnings.slice(0,3).join(' · '):sch.warnings[0])+(sch.warnings.length>3?' · +'+(sch.warnings.length-3)+' more':'')+'</p></div>':'';
- return header+monthControl+gaps+shiftInfo+(weekSections||'<div class="card empty">No employees to display.</div>')+summary+'<div class="actions schedule-bottom">'+btn('Save schedule / حفظ الجدول','save-schedule','btn soft')+' '+btn('Share / مشاركة','share-schedule','btn primary')+' '+btn('Export CSV','csv','btn')+' '+btn('Print / PDF','print','btn')+'</div>';
+ return header+monthControl+gaps+shiftInfo+(groupSections||'<div class="card empty">No employees to display.</div>')+summary+'<div class="actions schedule-bottom">'+btn('Save schedule / حفظ الجدول','save-schedule','btn soft')+' '+btn('Share / مشاركة','share-schedule','btn primary')+' '+btn('Export CSV','csv','btn')+' '+btn('Print / PDF','print','btn')+'</div>';
 }
 function openModal(title,html,saveFn){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;$('modal').classList.add('show');modalSave=saveFn;$('modalSave').textContent='Save';$('modalSave').disabled=false;applyLanguage()}
 function closeModal(){$('modal').classList.remove('show');modalSave=null}
