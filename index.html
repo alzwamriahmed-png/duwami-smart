@@ -186,7 +186,7 @@ function generate(){
  const m=monthBounds(currentMonth()),entries=[],warnings=[],workload=new Map(active.map(s=>[s.id,{hours:0,shift:[0,0,0],weekShift:{}}]));
  let rotation=0;
  for(let date=new Date(m.start);date<=m.end;date=addDays(date,1)){
-  const key=iso(date),dow=date.getDay(),weekNo=Math.floor((date.getDate()-1+m.start.getDay())/7),daily=[];
+  const key=iso(date),dow=date.getDay(),weekNo=Math.floor((date.getDate()-1)/7),daily=[];
   const available=active.filter(s=>!leaveFor(s.id,key));
   const unavailable=active.filter(s=>leaveFor(s.id,key));
   for(const s of unavailable){const leave=leaveFor(s.id,key);daily.push({date:key,staffId:s.id,shift:-2,station:s.department||'',leaveType:leave.type})}
@@ -198,7 +198,11 @@ function generate(){
    candidates.sort((a,b)=>{
     const wa=workload.get(a.id),wb=workload.get(b.id);
     const ca=wa.weekShift[weekNo+':'+si]||0,cb=wb.weekShift[weekNo+':'+si]||0;
-    return (wa.hours/Math.max(1,Number(a.targetHours)||40)+ca*.22+Math.random()*.035)-(wb.hours/Math.max(1,Number(b.targetHours)||40)+cb*.22+Math.random()*.035);
+    const rotatingA=(a.preference||'Rotating')==='Rotating',rotatingB=(b.preference||'Rotating')==='Rotating';
+    const score=(person,w)=>rotatingA&&rotatingB
+      ? w.shift[si]*1.35+(w.hours/Math.max(1,Number(person.targetHours)||40))*.12+((w.weekShift[weekNo+':'+si]||0)*.18)
+      : w.hours/Math.max(1,Number(person.targetHours)||40)+(w.shift[si]*.12)+((w.weekShift[weekNo+':'+si]||0)*.22);
+    return score(a,wa)-score(b,wb);
    });
    const remaining=eligible.filter(s=>!assigned.has(s.id)).length;
    const slots=si===activeShiftCount()-1?candidates.length:Math.ceil(remaining/remainingShifts);
