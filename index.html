@@ -217,7 +217,7 @@ function schedulePage(){
  };
  const groupSections=grouped.map(role=>{
   const people=active.filter(p=>normalizeStaffRole(p.role||'')===role);
-  const note=role==='Nursing Supervisor (SSN)'?'<p class="roster-group-note">Supervisory role · no operational duties, shifts or work locations are assigned.</p>':role==='Nurses (SN)'?'<p class="roster-group-note">Fixed-shift and fixed-location nurses stay in their selected shift and department. Only rotating nurses are considered for other eligible locations. ANC and CDC are morning-only, Sunday to Thursday.</p>':role==='Medical Orderlies'?'<p class="roster-group-note">Supplies & Preparation is the normal assignment. Triage cover is allowed in the morning only when nursing coverage is short.</p>':role==='School Health Nurse'?'<p class="roster-group-note">One scheduled center day per week; other working days remain assigned to schools.</p>':role==='Community Health Nurses'||role==='Community Health Assistant'?'<p class="roster-group-note">Off-site community work only; not assigned to center rooms.</p>':'';
+  const note=role==='Nursing Supervisor (SSN)'?'<p class="roster-group-note">Supervisory role · no operational duties, shifts or work locations are assigned.</p>':role==='Nurses (SN)'?'<p class="roster-group-note">Fixed-shift and fixed-location nurses stay in their selected shift and department. Only rotating nurses are considered for other eligible locations. ANC and CDC are morning-only, Sunday to Thursday.</p>':role==='Medical Orderlies'?'<p class="roster-group-note">Supplies & Preparation is the normal assignment. Triage cover is allowed in the morning only when nursing coverage is short.</p>':role==='School Health Nurse'?'<p class="roster-group-note">One scheduled center day per week; other working days remain assigned to schools.</p>':role==='Community Health Nurses'||role==='Community Health Assistant'?'<p class="roster-group-note">Off-site community work only; not assigned to center rooms.</p>':role==='Portable Dental Team'?'<p class="roster-group-note">Separate team. No automatic assignments are generated until its work pattern and locations are configured.</p>':'';
   const dateHeads=visibleDates.map(d=>'<th><span>'+weekdays[d.getDay()]+'</span><strong>'+d.getDate()+'</strong></th>').join('');
   const body=people.map(p=>{
    const es=sch.entries.filter(e=>e.staffId===p.id&&visibleDates.some(d=>iso(d)===e.date));
@@ -237,7 +237,7 @@ function schedulePage(){
 function openModal(title,html,saveFn){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;$('modal').classList.add('show');modalSave=saveFn;$('modalSave').textContent='Save';$('modalSave').disabled=false;applyLanguage()}
 function closeModal(){$('modal').classList.remove('show');modalSave=null}
 function val(id){return $(id)?.value??''}
-function staffRoleOptions(){return ['Nurses (SN)','Nursing Supervisor (SSN)','Community Health Nurses','School Health Nurse','Community Health Assistant','Medical Orderlies']}
+function staffRoleOptions(){return ['Nurses (SN)','Nursing Supervisor (SSN)','Community Health Nurses','School Health Nurse','Community Health Assistant','Medical Orderlies','Portable Dental Team']}
 function normalizeStaffRole(value){
  const raw=String(value||'').trim(),key=raw.toLowerCase().replace(/[^a-z\p{L}]/gu,'');
  if(/^(ssn|nursingsupervisor|supervisingstaffnurse|seniornursingstaff)$/.test(key))return 'Nursing Supervisor (SSN)';
@@ -246,7 +246,8 @@ function normalizeStaffRole(value){
  if(/^(communityhealthassistants?|cha)$/.test(key))return 'Community Health Assistant';
  if(/^(medicalorderlies|medicalorderly|mo)$/.test(key))return 'Medical Orderlies';
  if(/^(sn|nurses?|nursing|staffnurse)$/.test(key))return 'Nurses (SN)';
- if(raw==='Organizer')return 'Medical Orderlies';
+ if(raw==='Organizer'||/مضمد/.test(raw))return 'Medical Orderlies';
+ if(raw==='Portable Dental Team')return 'Portable Dental Team';
  if(raw==='Other')return raw;
  return raw||'Other';
 }
@@ -582,14 +583,16 @@ function canonicalRosterRole(value){
  if(/community health nurses?/.test(s)||/\bchn\b/.test(s))return 'Community Health Nurses';
  if(/school health nurses?/.test(s)||/\bshn\b/.test(s))return 'School Health Nurse';
  if(/community health assistants?/.test(s)||/\bcha\b/.test(s))return 'Community Health Assistant';
- if(/medical orderlies|medical orderly|\bmo\b/.test(s))return 'Medical Orderlies';
+ if(/medical orderlies|medical orderly|\bmo\b|مضمد/.test(s))return 'Medical Orderlies';
+ if(/portable dental team|فريق طب الأسنان المتنقل/.test(s))return 'Portable Dental Team';
  if(/\bnurses?\b|\bnursing\b|\bsn\b|staff nurses?/.test(s))return 'Nurses (SN)';
  const ar=String(value||'').replace(/\s+/g,' ').trim();
  if(/مسؤول التمريض/.test(ar))return 'Nursing Supervisor (SSN)';
  if(/تمريض صحة المجتمع/.test(ar))return 'Community Health Nurses';
  if(/تمريض المدارس|الصحة المدرسية/.test(ar))return 'School Health Nurse';
  if(/مساعد صحة المجتمع/.test(ar))return 'Community Health Assistant';
- if(/مساعد(?:و)? الخدمات الطبية|الخدمات الطبية/.test(ar))return 'Medical Orderlies';
+ if(/مساعد(?:و)? الخدمات الطبية|الخدمات الطبية|مضمد/.test(ar))return 'Medical Orderlies';
+ if(/فريق طب الأسنان المتنقل/.test(ar))return 'Portable Dental Team';
  if(/التمريض/.test(ar))return 'Nurses (SN)';
  return '';
 }
