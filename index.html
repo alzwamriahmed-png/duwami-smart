@@ -214,7 +214,7 @@ function bulkSaveStaff(){
  for(const name of names){const key=name.toLocaleLowerCase();if(!existing.has(key)&&!seen.has(key)){seen.add(key);unique.push(name)}}
  if(!unique.length){toast('No new names found. All names already exist.');return false}
  for(const name of unique)state.staff.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random()),name,role:'Nursing',department:state.center.stations[0]||'',preference:'Rotating',restPattern:'Flexible',restDays:[],targetHours:40,active:true});
- state.schedule=null;save();closeModal();render();toast(unique.length+' employee(s) added. Set each employee details when needed.');return true;
+ state.schedule=null;save();closeModal();render();toast(currentLang==='ar'?'تمت إضافة '+unique.length+' موظف. يمكنك تعديل تفاصيل كل موظف عند الحاجة.':unique.length+' employees added. You can edit each employee details later.');return true;
 }
 function saveStaff(id){const name=val('fName').trim();if(!name){toast('Enter the employee name.');return false}const days=[...document.querySelectorAll('.rest-day:checked')].map(x=>Number(x.value));const restPattern=val('fRest');if(restPattern==='Fixed 5 on / 2 off'&&days.length!==2){toast('Select exactly two fixed rest days.');return false}
  const data={name,role:val('fRole'),department:val('fDept'),preference:val('fPref'),restPattern,restDays:days,targetHours:Number(val('fHours'))||40,active:val('fActive')==='true'};
