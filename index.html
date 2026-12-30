@@ -110,11 +110,11 @@ function leavePage(){
 }
 function schedulePage(){
  const sch=ensureSchedule(),m=monthBounds(currentMonth()),month=monthName(m.start);
- const weekCount=Math.ceil((m.end.getDate()+m.start.getDay())/7);
+ const weekCount=4;
  const header=head('ROSTER PLANNER','Monthly schedule','The complete monthly roster is generated first, then reviewed by week and by shift.',btn('Generate monthly roster','generate','btn primary')+' '+btn('Save schedule','save-schedule','btn soft')+' '+btn('Share','share-schedule','btn'));
  const monthControl='<div class="card schedule-controls"><div class="toolbar"><div class="toolbar-group"><label for="monthPick">Schedule month</label><input type="month" id="monthPick" value="'+currentMonth()+'"><strong>'+month+'</strong></div><div class="week-tabs"><button data-week="all" class="'+(week===-1?'active':'')+'">Full month</button>'+Array.from({length:weekCount},(_,i)=>'<button data-week="'+i+'" class="'+(week===i?'active':'')+'">Week '+(i+1)+'</button>').join('')+'</div></div></div>';
  if(!sch)return header+monthControl+'<div class="card empty"><h2>No schedule yet</h2><p>Complete center settings and employee details, then generate the full monthly roster.</p>'+btn('Set up center','go-center','btn')+' '+btn('Manage employees','go-staff','btn soft')+'</div>';
- const start=week===-1?m.start:addDays(m.start,-m.start.getDay()+week*7),end=week===-1?m.end:addDays(start,6);
+ const start=week===-1?m.start:new Date(m.start.getFullYear(),m.start.getMonth(),week*7+1),end=week===-1?m.end:new Date(m.start.getFullYear(),m.start.getMonth(),Math.min(m.end.getDate(),(week+1)*7));
  const dates=[];for(let d=new Date(start);d<=end;d=addDays(d,1)){if(d.getMonth()===m.start.getMonth())dates.push(new Date(d))}
  const active=state.staff.filter(s=>s.active!==false),keys=dates.map(iso),stations=state.center.stations||[];
  const shiftPanel=(si)=>{
@@ -241,8 +241,8 @@ function isEligible(s,dow,weekNo){
 function stationFor(s,n){const arr=state.center.stations;if(!arr.length)return '';return s.department&&arr.includes(s.department)?s.department:arr[n%arr.length]}
 function scheduleShareText(){
  const sch=ensureSchedule();if(!sch)return '';
- const m=monthBounds(currentMonth()),weekCount=Math.ceil((m.end.getDate()+m.start.getDay())/7);
- const start=week===-1?m.start:addDays(m.start,-m.start.getDay()+week*7),end=week===-1?m.end:addDays(start,6),dates=[];
+ const m=monthBounds(currentMonth());
+ const start=week===-1?m.start:new Date(m.start.getFullYear(),m.start.getMonth(),week*7+1),end=week===-1?m.end:new Date(m.start.getFullYear(),m.start.getMonth(),Math.min(m.end.getDate(),(week+1)*7)),dates=[];
  for(let d=new Date(start);d<=end;d=addDays(d,1))if(d.getMonth()===m.start.getMonth())dates.push(new Date(d));
  const lines=['DAWAM · '+(state.center.name||'Staff schedule')+' · '+monthName(m.start),week===-1?'Full month':'Week '+(week+1),''];
  for(let si=0;si<activeShiftCount();si++){
