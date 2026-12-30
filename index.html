@@ -258,7 +258,7 @@ function prepareOcrImage(file){
      ctx.drawImage(img,minX+Math.round(x1*cw),minY,w,ch,0,0,c.width,c.height);
      return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(Error('Image conversion failed')),'image/png'));
     };
-    Promise.all([make(0,1),make(.075,.145),make(.135,.29)]).then(([full,number,name])=>{
+    Promise.all([make(0,1),make(.08,.135),make(.125,.22)]).then(([full,number,name])=>{
      URL.revokeObjectURL(url);resolve({full,number,name});
     }).catch(err=>{URL.revokeObjectURL(url);reject(err)});
    }catch(err){URL.revokeObjectURL(url);reject(err)}
