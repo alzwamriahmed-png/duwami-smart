@@ -271,33 +271,75 @@ function ocrColumnLines(data){
  const lines=Array.isArray(data&&data.lines)?data.lines:[];
  return lines.map(x=>String(x.text||'').trim()).filter(Boolean);
 }
-async function runStaffOcr(file){
- if(!file||!file.type.startsWith('image/'))return;
- try{
-  toast('Preparing table columns…');
-  const regions=await prepareOcrImage(file);
-  const T=await loadTesseract();
-  const worker=await T.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text'&&m.progress>.05)$('toast').textContent=translateText('Reading image…')+' '+Math.round(m.progress*100)+'%'}});
-  let full,number,name;
-  try{
-   await worker.setParameters({tessedit_pageseg_mode:T.PSM.SINGLE_BLOCK});
-   full=await worker.recognize(regions.full);
-   await worker.setParameters({tessedit_pageseg_mode:T.PSM.SINGLE_COLUMN,tessedit_char_whitelist:'0123456789'});
-   number=await worker.recognize(regions.number);
-   await worker.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz .-\''});
-   name=await worker.recognize(regions.name);
-  }finally{await worker.terminate()}
-  const numberLines=ocrColumnLines(number.data).map(x=>x.replace(/\D/g,'')).filter(x=>/^\d{3,12}$/.test(x));
-  const nameLines=ocrColumnLines(name.data).map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>/[A-Za-z]{2,}/.test(x)&&!/(full name|name|employee)/i.test(x));
-  const paired=[];
-  const count=Math.min(numberLines.length,nameLines.length);
-  for(let i=0;i<count;i++)paired.push(nameLines[i]+', '+numberLines[i]);
-  const raw=String(full.data.text||'').trim();
-  const detected=paired.length?paired.join('\n'):ocrRowsToText(raw);
-  if(!detected.trim()){toast('No employee rows detected. Try cropping the table closer before importing.');return}
-  openModal('Review detected employees','<div class="field"><label>Names and employee numbers — edit before saving</label><textarea id="bulkNames" rows="14" dir="auto" placeholder="Ahmed, 10234&#10;Safa, 10235">'+esc(detected)+'</textarea><span class="hint">The app reads the staff-number and full-name columns separately, then pairs rows in order. Check every pair before saving.</span></div>',bulkSaveStaff);
- }catch(err){toast('Could not process this image. Use a clear JPG or PNG and ensure internet access is available for the first OCR load.')}
+let staffOcrFile=null,staffOcrImage=null,staffOcrCanvas=null,staffOcrCtx=null,staffOcrRegions={number:null,name:null},staffOcrActive='number',staffOcrDrag=null;
+function openStaffColumnPicker(file){
+ staffOcrFile=file;staffOcrRegions={number:null,name:null};staffOcrActive='number';
+ openModal('Select employee columns','<p class="hint">Select the full column containing employee numbers, then select the full column containing names. Drag over each column in the image.</p><div class="field"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:9px"><button type="button" class="btn primary" id="pickNumber">1 · Employee number</button><button type="button" class="btn" id="pickName">2 · Full name</button></div><div style="overflow:auto;max-height:58vh;border:1px solid var(--line,#ddd);border-radius:9px;background:#111"><canvas id="staffOcrCanvas" style="display:block;max-width:100%;height:auto;touch-action:none;margin:auto"></canvas></div><p class="hint" id="staffOcrHint">Drag to mark the employee-number column from its first to last row.</p><div id="staffOcrStatus" class="hint">Number column: not selected · Name column: not selected</div></div>',()=>startStaffColumnOcr());
+ $('modalSave').textContent='Read selected columns';
+ const img=new Image(),url=URL.createObjectURL(file);
+ img.onload=()=>{
+  staffOcrImage=img;staffOcrCanvas=$('staffOcrCanvas');
+  const maxW=Math.min(1100,window.innerWidth-54),scale=Math.min(1,maxW/img.naturalWidth);
+  staffOcrCanvas.width=Math.round(img.naturalWidth*scale);staffOcrCanvas.height=Math.round(img.naturalHeight*scale);
+  staffOcrCtx=staffOcrCanvas.getContext('2d');drawStaffOcrPicker();
+  URL.revokeObjectURL(url);
+ };
+ img.onerror=()=>{URL.revokeObjectURL(url);toast('Could not open this image. Try JPG or PNG.')};img.src=url;
+ $('pickNumber').onclick=()=>{staffOcrActive='number';updateStaffOcrPicker()};
+ $('pickName').onclick=()=>{staffOcrActive='name';updateStaffOcrPicker()};
+ staffOcrCanvas=$('staffOcrCanvas');
+ staffOcrCanvas.addEventListener('pointerdown',e=>{
+  const r=staffOcrCanvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+  staffOcrDrag={x:Math.max(0,Math.min(1,x)),y:Math.max(0,Math.min(1,y))};staffOcrCanvas.setPointerCapture(e.pointerId);
+ });
+ staffOcrCanvas.addEventListener('pointermove',e=>{
+  if(!staffOcrDrag||!staffOcrImage)return;const r=staffOcrCanvas.getBoundingClientRect();
+  const x=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height));
+  staffOcrRegions[staffOcrActive]={x:Math.min(staffOcrDrag.x,x),y:Math.min(staffOcrDrag.y,y),w:Math.abs(x-staffOcrDrag.x),h:Math.abs(y-staffOcrDrag.y)};drawStaffOcrPicker();
+ });
+ staffOcrCanvas.addEventListener('pointerup',()=>{staffOcrDrag=null;updateStaffOcrPicker()});
 }
+function drawStaffOcrPicker(){
+ if(!staffOcrCtx||!staffOcrImage)return;
+ const c=staffOcrCanvas,ctx=staffOcrCtx;ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(staffOcrImage,0,0,c.width,c.height);
+ for(const key of ['number','name']){const r=staffOcrRegions[key];if(!r)continue;ctx.fillStyle=key==='number'?'rgba(30,130,230,.22)':'rgba(30,170,100,.22)';ctx.strokeStyle=key==='number'?'#1685ee':'#16a36a';ctx.lineWidth=Math.max(2,c.width/500);ctx.fillRect(r.x*c.width,r.y*c.height,r.w*c.width,r.h*c.height);ctx.strokeRect(r.x*c.width,r.y*c.height,r.w*c.width,r.h*c.height)}
+}
+function updateStaffOcrPicker(){
+ if(!staffOcrCanvas)return;
+ $('pickNumber').className='btn'+(staffOcrActive==='number'?' primary':'');$('pickName').className='btn'+(staffOcrActive==='name'?' primary':'');
+ $('staffOcrHint').textContent=staffOcrActive==='number'?'Drag to mark the employee-number column from its first to last row.':'Drag to mark the full-name column from its first to last row.';
+ $('staffOcrStatus').textContent='Number column: '+(staffOcrRegions.number?'selected':'not selected')+' · Name column: '+(staffOcrRegions.name?'selected':'not selected');
+ drawStaffOcrPicker();
+}
+function cropStaffRegion(region){
+ const img=staffOcrImage,x=Math.round(region.x*img.naturalWidth),y=Math.round(region.y*img.naturalHeight),w=Math.max(1,Math.round(region.w*img.naturalWidth)),h=Math.max(1,Math.round(region.h*img.naturalHeight));
+ const scale=Math.min(5,Math.max(2,Math.ceil(2200/Math.max(w,h)))),c=document.createElement('canvas');c.width=w*scale;c.height=h*scale;
+ const ctx=c.getContext('2d');ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,x,y,w,h,0,0,c.width,c.height);
+ return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('Crop failed')),'image/png'));
+}
+async function startStaffColumnOcr(){
+ for(const key of ['number','name']){const r=staffOcrRegions[key];if(!r||r.w<.01||r.h<.01){toast('Select both columns first.');return}}
+ $('modalSave').disabled=true;$('modalSave').textContent='Reading…';
+ try{
+  toast('Reading selected columns…');
+  const [numberImg,nameImg]=await Promise.all([cropStaffRegion(staffOcrRegions.number),cropStaffRegion(staffOcrRegions.name)]);
+  const T=await loadTesseract(),worker=await T.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text'&&m.progress>.05)$('toast').textContent=translateText('Reading image…')+' '+Math.round(m.progress*100)+'%'}});
+  let nr,na;
+  try{
+   await worker.setParameters({tessedit_pageseg_mode:T.PSM.SINGLE_COLUMN,tessedit_char_whitelist:'0123456789'});
+   nr=await worker.recognize(numberImg);
+   await worker.setParameters({tessedit_pageseg_mode:T.PSM.SINGLE_COLUMN,tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz .-\''});
+   na=await worker.recognize(nameImg);
+  }finally{await worker.terminate()}
+  const nums=ocrColumnLines(nr.data).map(x=>x.replace(/\D/g,'')).filter(x=>/^\d{3,12}$/.test(x));
+  const names=ocrColumnLines(na.data).map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>/[A-Za-z]{2,}/.test(x)&&!/(full name|name|employee)/i.test(x));
+  const count=Math.min(nums.length,names.length),rows=[];
+  for(let i=0;i<count;i++)rows.push(names[i]+', '+nums[i]);
+  if(!rows.length){toast('No matching rows found. Adjust the selected areas to include only the data rows, then try again.');$('modalSave').disabled=false;$('modalSave').textContent='Read selected columns';return}
+  openModal('Review detected employees','<div class="field"><label>Names and employee numbers — edit before saving</label><textarea id="bulkNames" rows="14" dir="auto">'+esc(rows.join('\n'))+'</textarea><span class="hint">Review every name and number. Rows are paired in the same top-to-bottom order as the two selected columns.</span></div>',bulkSaveStaff);
+ }catch(err){toast('Could not read the selected columns. Try selecting narrower, clearer columns.');$('modalSave').disabled=false;$('modalSave').textContent='Read selected columns'}
+}
+async function runStaffOcr(file){if(!file||!file.type.startsWith('image/'))return;openStaffColumnPicker(file)}
 function parseStaffImport(raw){
  const lines=String(raw||'').replace(/^\uFEFF/,'').split(/\r?\n/).filter(x=>x.trim());
  if(!lines.length)return [];
