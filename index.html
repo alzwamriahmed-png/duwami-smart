@@ -359,6 +359,7 @@ function autoDetectStaffRows(tsv){
   if(idX!==null&&nameX!==null){headerIndex=i;break}
  }
  const out=[];let activeRole='';
+ if(headerIndex>0){for(const prior of linesByY.slice(0,headerIndex)){const title=canonicalRosterRole(prior.words.map(w=>w.text).join(' '));if(title)activeRole=title}}
  for(const row of linesByY.slice(headerIndex>=0?headerIndex+1:0)){
   const ws=row.words.slice().sort((a,b)=>a.cx-b.cx);if(!ws.length)continue;
   const rowText=ws.map(w=>w.text).join(' '),headingRole=canonicalRosterRole(rowText);
