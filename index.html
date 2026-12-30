@@ -198,8 +198,7 @@ function generate(){
    candidates.sort((a,b)=>{
     const wa=workload.get(a.id),wb=workload.get(b.id);
     const ca=wa.weekShift[weekNo+':'+si]||0,cb=wb.weekShift[weekNo+':'+si]||0;
-    const rotatingA=(a.preference||'Rotating')==='Rotating',rotatingB=(b.preference||'Rotating')==='Rotating';
-    const score=(person,w)=>rotatingA&&rotatingB
+    const score=(person,w)=>(person.preference||'Rotating')==='Rotating'
       ? w.shift[si]*1.35+(w.hours/Math.max(1,Number(person.targetHours)||40))*.12+((w.weekShift[weekNo+':'+si]||0)*.18)
       : w.hours/Math.max(1,Number(person.targetHours)||40)+(w.shift[si]*.12)+((w.weekShift[weekNo+':'+si]||0)*.22);
     return score(a,wa)-score(b,wb);
