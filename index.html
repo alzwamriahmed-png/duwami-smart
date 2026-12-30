@@ -45,6 +45,11 @@ html[dir="rtl"] th,html[dir="rtl"] td{text-align:right}html[dir="rtl"] .nav butt
  .unified-slot{min-height:32px;padding:3px 1px}
  .unified-person{font-size:9px;padding:3px 1px}
 }
+
+/* Role-specific roster rows */
+.unified-slot.night{background:#edf5f1;border:1px solid #c8ddd3;border-radius:0 0 4px 4px}
+.unified-slot.night .unified-shift-tag{color:#486d5c}
+.unified-location{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -146,14 +151,14 @@ function schedulePage(){
  if(!sch)return header+monthControl+'<div class="card empty"><h2>No schedule yet / لا يوجد جدول بعد</h2><p>Complete center settings and employee details, then generate the full monthly roster.</p>'+btn('Set up center','go-center','btn')+' '+btn('Manage employees','go-staff','btn soft')+'</div>';
  const start=week===-1?m.start:new Date(m.start.getFullYear(),m.start.getMonth(),week*7+1),end=week===-1?m.end:new Date(m.start.getFullYear(),m.start.getMonth(),Math.min(m.end.getDate(),(week+1)*7));
  const dates=[];for(let d=new Date(start);d<=end;d=addDays(d,1)){if(d.getMonth()===m.start.getMonth())dates.push(new Date(d))}
- const stations=state.center.stations||[],shiftCount=Math.min(2,activeShiftCount()),centerName=state.center.name||'Health Center';
+ const stations=rosterStations(),shiftCount=activeShiftCount(),centerName=state.center.name||'Health Center';
  const assignment=(date,si,station)=>{
-  const entries=sch.entries.filter(e=>e.date===iso(date)&&e.shift===si&&(e.station===station||(!e.station&&station===stations[0])));
+  const entries=sch.entries.filter(e=>e.date===iso(date)&&e.shift===si&&(e.station===station||(station==='Examination Room / Triage'&&e.station==='Examination Room / Triage (orderly cover)')||(!e.station&&station===stations[0])));
   return entries.map(e=>{const p=staffById(e.staffId);return p?'<span class="unified-person">'+esc(p.name)+'</span>':''}).filter(Boolean).join('');
  };
  const rows=stations.map(st=>'<tr><th class="unified-location">'+esc(st)+'</th>'+dates.map(d=>{
-  const am=assignment(d,0,st),pm=assignment(d,1,st);
-  return '<td class="unified-day"><div class="unified-slot morning"><span class="unified-shift-tag">AM · Morning / صباحي</span>'+(am||'<span class="unified-empty">—</span>')+'</div><div class="unified-divider"></div><div class="unified-slot evening"><span class="unified-shift-tag">PM · Evening / مسائي</span>'+(pm||'<span class="unified-empty">—</span>')+'</div></td>';
+  const am=assignment(d,0,st),pm=assignment(d,1,st),night=assignment(d,2,st);
+  return '<td class="unified-day"><div class="unified-slot morning"><span class="unified-shift-tag">AM · Morning / صباحي</span>'+(am||'<span class="unified-empty">—</span>')+'</div><div class="unified-divider"></div><div class="unified-slot evening"><span class="unified-shift-tag">PM · Evening / مسائي</span>'+(pm||'<span class="unified-empty">—</span>')+'</div>'+(shiftCount>2?'<div class="unified-divider"></div><div class="unified-slot night"><span class="unified-shift-tag">Night / ليلي</span>'+(night||'<span class="unified-empty">—</span>')+'</div>':'')+'</td>';
  }).join('')+'</tr>').join('');
  const periodTitle=week===-1?'Full month / الشهر بالكامل':'Week '+(week+1)+' / الأسبوع '+['الأول','الثاني','الثالث','الرابع'][week]+' · '+dateLabel(iso(start))+' – '+dateLabel(iso(dates[dates.length-1]||end));
  const shiftInfo='<div class="unified-legend"><span><i class="legend-dot morning-dot"></i> Morning / صباحي · '+esc(state.center.shifts[0].start)+'–'+esc(state.center.shifts[0].end)+'</span><span><i class="legend-dot evening-dot"></i> Evening / مسائي · '+esc(state.center.shifts[1].start)+'–'+esc(state.center.shifts[1].end)+'</span></div>';
@@ -206,48 +211,100 @@ function saveBulkWork(ids){
  state.schedule=null;save();closeModal();render();toast('Work system updated for '+targets.length+' employees.');return true;
 }
 function leaveForm(){return '<div class="field-grid"><div class="field full"><label>Employee *</label><select id="lStaff">'+state.staff.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('')+'</select></div><div class="field"><label>Leave type</label><select id="lType"><option>Medical</option><option>Absence</option><option>Annual leave</option></select></div><div class="field"><label>Start date</label><input id="lStart" type="date" value="'+iso(today)+'"></div><div class="field"><label>End date</label><input id="lEnd" type="date" value="'+iso(today)+'"></div><div class="field full"><label>Notes (optional)</label><input id="lNotes" placeholder="Reference or short note"></div></div>'}
+function rosterStations(){
+ return [
+  'Examination Room / Triage','Male Treatment Room','Female Treatment Room','EPI / Vaccination',
+  'Antenatal Clinic','Chronic Disease Clinic','Admin Office','Supplies & Preparation',
+  'School Health / Schools','Community Health / Off-site'
+ ];
+}
+function roleOf(s){return normalizeStaffRole(s.role||'Nurses (SN)')}
+function roleCanWorkAt(s,station,si){
+ const role=roleOf(s);
+ if(role==='Nurses (SN)')return ['Examination Room / Triage','Male Treatment Room','Female Treatment Room','EPI / Vaccination','Antenatal Clinic','Chronic Disease Clinic'].includes(station);
+ if(role==='Nursing Supervisor (SSN)')return station==='Admin Office';
+ if(role==='Medical Orderlies')return station==='Supplies & Preparation'||(station==='Examination Room / Triage'&&si===0);
+ return false;
+}
+function pickFair(candidates,si,workload,weekNo){
+ return candidates.slice().sort((a,b)=>{
+  const wa=workload.get(a.id),wb=workload.get(b.id);
+  const score=(p,w)=>w.hours/Math.max(1,Number(p.targetHours)||40)+w.shift[si]*.65+(w.weekShift[weekNo+':'+si]||0)*.25;
+  return score(a,wa)-score(b,wb);
+ });
+}
 function generate(){
- const active=state.staff.filter(s=>s.active!==false);if(!active.length){toast('Add at least one active employee first.');return}
+ const active=state.staff.filter(s=>s.active!==false);
+ if(!active.length){toast('Add at least one active employee first.');return}
  const m=monthBounds(currentMonth()),entries=[],warnings=[],workload=new Map(active.map(s=>[s.id,{hours:0,shift:[0,0,0],weekShift:{}}]));
- let rotation=0;
+ const coverage=Math.max(1,Number(state.center.coverage)||1),schoolWeekDone=new Set();
+ const push=(person,date,si,station)=>{
+  entries.push({date,staffId:person.id,shift:si,station});
+  if(si>=0){const w=workload.get(person.id);w.hours+=shiftHours(si);w.shift[si]++;const wk=Math.floor((parseDate(date).getDate()-1)/7);w.weekShift[wk+':'+si]=(w.weekShift[wk+':'+si]||0)+1}
+ };
+ const weekOf=date=>Math.floor((date.getDate()-1)/7);
  for(let date=new Date(m.start);date<=m.end;date=addDays(date,1)){
-  const key=iso(date),dow=date.getDay(),weekNo=Math.floor((date.getDate()-1)/7),daily=[];
-  const available=active.filter(s=>!leaveFor(s.id,key));
-  const unavailable=active.filter(s=>leaveFor(s.id,key));
-  for(const s of unavailable){const leave=leaveFor(s.id,key);daily.push({date:key,staffId:s.id,shift:-2,station:s.department||'',leaveType:leave.type})}
-  const eligible=available.filter(s=>isEligible(s,dow,weekNo));
-  const assigned=new Set();
+  const key=iso(date),dow=date.getDay(),wk=weekOf(date),available=active.filter(p=>!leaveFor(p.id,key)&&isEligible(p,dow,wk));
+  active.filter(p=>leaveFor(p.id,key)).forEach(p=>{const l=leaveFor(p.id,key);entries.push({date:key,staffId:p.id,shift:-2,station:'',leaveType:l.type})});
+  const used=new Set();
+  const assign=(p,si,st)=>{if(!p||used.has(p.id))return false;push(p,key,si,st);used.add(p.id);return true};
+  // Nursing staff: clinical locations only, with separate coverage for each station and shift.
+  const nurses=available.filter(p=>roleOf(p)==='Nurses (SN)');
   for(let si=0;si<activeShiftCount();si++){
-   const remainingShifts=activeShiftCount()-si;
-   let candidates=eligible.filter(s=>!assigned.has(s.id)&&preferredFor(s,si));
-   candidates.sort((a,b)=>{
-    const wa=workload.get(a.id),wb=workload.get(b.id);
-    const ca=wa.weekShift[weekNo+':'+si]||0,cb=wb.weekShift[weekNo+':'+si]||0;
-    const score=(person,w)=>(person.preference||'Rotating')==='Rotating'
-      ? w.shift[si]*1.35+(w.hours/Math.max(1,Number(person.targetHours)||40))*.12+((w.weekShift[weekNo+':'+si]||0)*.18)
-      : w.hours/Math.max(1,Number(person.targetHours)||40)+(w.shift[si]*.12)+((w.weekShift[weekNo+':'+si]||0)*.22);
-    return score(a,wa)-score(b,wb);
-   });
-   const remaining=eligible.filter(s=>!assigned.has(s.id)).length;
-   const slots=si===activeShiftCount()-1?candidates.length:Math.ceil(remaining/remainingShifts);
-   for(let slot=0;slot<slots&&candidates.length;slot++){
-    const s=candidates.shift();if(!s)break;assigned.add(s.id);
-    const station=stationFor(s,rotation++);
-    daily.push({date:key,staffId:s.id,shift:si,station});
-    const w=workload.get(s.id);w.hours+=shiftHours(si);w.shift[si]++;w.weekShift[weekNo+':'+si]=(w.weekShift[weekNo+':'+si]||0)+1;
+   const shiftNurses=nurses.filter(p=>!used.has(p.id)&&preferredFor(p,si));
+   const clinical=['Examination Room / Triage','Male Treatment Room','Female Treatment Room','EPI / Vaccination','Antenatal Clinic','Chronic Disease Clinic'];
+   for(const st of clinical){
+    for(let n=0;n<coverage;n++){
+     const candidates=pickFair(shiftNurses.filter(p=>!used.has(p.id)),si,workload,wk);
+     const chosen=candidates[0];
+     if(chosen)assign(chosen,si,st);
+     else warnings.push(dateLabel(key)+' · '+shiftName(si)+' · '+st+' (nursing coverage short)');
+    }
+   }
+   // Nursing supervisor remains in the administration office only.
+   const supervisors=pickFair(available.filter(p=>roleOf(p)==='Nursing Supervisor (SSN)'&&!used.has(p.id)&&preferredFor(p,si)),si,workload,wk);
+   if(supervisors[0])assign(supervisors[0],si,'Admin Office');
+   // Orderlies work in supplies/preparation, never in treatment, EPI or clinics.
+   const orderlies=pickFair(available.filter(p=>roleOf(p)==='Medical Orderlies'&&!used.has(p.id)&&preferredFor(p,si)),si,workload,wk);
+   if(orderlies[0])assign(orderlies[0],si,'Supplies & Preparation');
+   // One orderly may cover Triage in the morning only, and only if nursing coverage is short.
+   if(si===0){
+    const triageNurses=entries.filter(e=>e.date===key&&e.shift===0&&e.station==='Examination Room / Triage').length;
+    if(triageNurses<coverage){
+     const spare=orderlies.find(p=>!used.has(p.id));
+     if(spare){assign(spare,0,'Examination Room / Triage (orderly cover)');}
+    }
    }
   }
-  for(const s of available){if(!assigned.has(s.id))daily.push({date:key,staffId:s.id,shift:-1,station:''})}
-  entries.push(...daily);
+  // School health: exactly one eligible center day in each week; remaining eligible workdays are off-site at schools.
+  const schoolStaff=available.filter(p=>roleOf(p)==='School Health Nurse');
+  for(const p of schoolStaff){
+   const wkKey=String(wk)+':'+p.id;
+   if(!schoolWeekDone.has(wkKey)){
+    const si=activeShiftCount()>1?(p.preference==='Evening fixed'?1:0):0;
+    if(preferredFor(p,si)){assign(p,si,'School Health / Center day');schoolWeekDone.add(wkKey)}
+   }else{
+    entries.push({date:key,staffId:p.id,shift:-3,station:'Schools (Off-site)'});
+    used.add(p.id);
+   }
+  }
+  // Community/social health staff are always off-site and never assigned to center rooms.
+  available.filter(p=>roleOf(p)==='Community Health Nurses').forEach(p=>{
+   entries.push({date:key,staffId:p.id,shift:-3,station:'Community Health / Off-site'});used.add(p.id);
+  });
+  // Any staff not eligible for a center assignment are explicitly shown as off-site or rest.
+  available.filter(p=>!used.has(p.id)).forEach(p=>{
+   const role=roleOf(p);
+   if(role==='School Health Nurse'){entries.push({date:key,staffId:p.id,shift:-3,station:'Schools (Off-site)'})}
+   else if(role==='Community Health Assistant'){entries.push({date:key,staffId:p.id,shift:-3,station:'Community Health / Off-site'})}
+   else entries.push({date:key,staffId:p.id,shift:-1,station:''});
+  });
  }
- const coverage=Math.max(1,Number(state.center.coverage)||1),gaps=[];
- for(let date=new Date(m.start);date<=m.end;date=addDays(date,1)){
-  const key=iso(date);
-  for(let si=0;si<activeShiftCount();si++){const count=entries.filter(e=>e.date===key&&e.shift===si).length;if(count<coverage)gaps.push(dateLabel(key)+' · '+shiftName(si))}
- }
- if(gaps.length)warnings.push('Coverage gaps: '+gaps.length+' shift/day slot(s) below the minimum staffing target. First gaps: '+gaps.slice(0,8).join(', '));
+ const uniqueWarnings=[...new Set(warnings)];
+ if(uniqueWarnings.length)warnings.splice(0,warnings.length,...uniqueWarnings.slice(0,80));
  state.schedule={month:currentMonth(),generatedAt:new Date().toISOString(),entries,warnings,publishedWeeks:[]};
- save();week=-1;page='schedule';render();toast(warnings.length?'Schedule generated with coverage gaps to review.':'Monthly schedule generated.');
+ save();week=-1;page='schedule';render();
+ toast(warnings.length?'Schedule generated. Some clinical locations have insufficient nursing coverage.':'Monthly schedule generated.');
 }
 function preferredFor(s,si){
  const p=s.preference||'Rotating';
@@ -266,7 +323,14 @@ function isEligible(s,dow,weekNo){
  }
  return !rests.includes(dow);
 }
-function stationFor(s,n){const arr=state.center.stations;if(!arr.length)return '';return s.department&&arr.includes(s.department)?s.department:arr[n%arr.length]}
+function stationFor(s,n){
+ const role=roleOf(s);
+ if(role==='Nursing Supervisor (SSN)')return 'Admin Office';
+ if(role==='Medical Orderlies')return 'Supplies & Preparation';
+ if(role==='School Health Nurse')return 'Schools (Off-site)';
+ if(role==='Community Health Nurses'||role==='Community Health Assistant')return 'Community Health / Off-site';
+ return 'Examination Room / Triage';
+}
 function scheduleShareText(){
  const sch=ensureSchedule();if(!sch)return '';
  const m=monthBounds(currentMonth());
