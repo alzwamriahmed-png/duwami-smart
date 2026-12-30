@@ -237,9 +237,26 @@ function prepareOcrImage(file){
   const url=URL.createObjectURL(file),img=new Image();
   img.onload=()=>{
    try{
-    const scale=Math.min(4,Math.max(2,Math.ceil(1800/Math.max(img.naturalWidth,img.naturalHeight))));
-    const canvas=document.createElement('canvas');canvas.width=img.naturalWidth*scale;canvas.height=img.naturalHeight*scale;
-    const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    // Detect and remove dark/empty margins so a small spreadsheet is not OCR'd
+    // together with large black areas around it (common in phone screenshots).
+    const probe=document.createElement('canvas');probe.width=img.naturalWidth;probe.height=img.naturalHeight;
+    const pctx=probe.getContext('2d',{willReadFrequently:true});pctx.drawImage(img,0,0);
+    const pixels=pctx.getImageData(0,0,probe.width,probe.height).data;
+    let minX=probe.width,minY=probe.height,maxX=-1,maxY=-1;
+    for(let y=0;y<probe.height;y++)for(let x=0;x<probe.width;x++){
+     const i=(y*probe.width+x)*4;
+     const lum=(pixels[i]*299+pixels[i+1]*587+pixels[i+2]*114)/1000;
+     if(lum>42){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y}
+    }
+    if(maxX<minX||maxY<minY){minX=0;minY=0;maxX=probe.width-1;maxY=probe.height-1}
+    const pad=Math.max(5,Math.round(Math.max(maxX-minX+1,maxY-minY+1)*.012));
+    minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);maxX=Math.min(probe.width-1,maxX+pad);maxY=Math.min(probe.height-1,maxY+pad);
+    const cw=maxX-minX+1,ch=maxY-minY+1;
+    const scale=Math.min(4,Math.max(2,Math.ceil(2400/Math.max(cw,ch))));
+    const canvas=document.createElement('canvas');canvas.width=cw*scale;canvas.height=ch*scale;
+    const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(img,minX,minY,cw,ch,0,0,canvas.width,canvas.height);
     canvas.toBlob(blob=>{URL.revokeObjectURL(url);blob?resolve(blob):reject(Error('Image conversion failed'))},'image/png');
    }catch(err){URL.revokeObjectURL(url);reject(err)}
   };
