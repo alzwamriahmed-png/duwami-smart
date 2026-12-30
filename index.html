@@ -298,7 +298,57 @@ function staffRowsFromTsv(tsv){
  const seen=new Set();return rows.sort((a,b)=>a.top-b.top).filter(r=>{const k=r.employeeNumber+'|'+r.name.toLowerCase();if(seen.has(k))return false;seen.add(k);return true}).map(r=>r.name+', '+r.employeeNumber)
 }
 async function startStaffColumnOcr(){if(!staffOcrRegion||staffOcrRegion.w<.02||staffOcrRegion.h<.02){toast('Draw one box around both columns first.');return}$('modalSave').disabled=true;$('modalSave').textContent='Reading…';try{toast('Reading names and employee numbers…');const image=await cropStaffRegion(staffOcrRegion),T=await loadTesseract(),worker=await T.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text'&&m.progress>.03)$('toast').textContent=translateText('Reading image…')+' '+Math.round(m.progress*100)+'%'}});let result;try{result=await worker.recognize(image,{}, {text:true,tsv:true})}finally{await worker.terminate()}const rows=staffRowsFromTsv(result.data.tsv);if(!rows.length){toast('No matching name and number rows found. Make the box include both columns and the complete rows.');$('modalSave').disabled=false;$('modalSave').textContent='Extract employees';return}openModal('Review extracted employees','<div class="field"><label>Names and employee numbers — review before saving</label><textarea id="bulkNames" rows="14" dir="auto">'+esc(rows.join('\n'))+'</textarea><span class="hint">Each name is paired with the employee number found on the same table row. Correct any uncertain result before saving.</span></div>',bulkSaveStaff)}catch(err){toast('Could not read this area. Try a sharper image and include both columns.');$('modalSave').disabled=false;$('modalSave').textContent='Extract employees'}}
-async function runStaffOcr(file){if(!file||!file.type.startsWith('image/'))return;openStaffColumnPicker(file)}
+function autoDetectStaffRows(tsv){
+ const words=[],lines=String(tsv||'').split(/\r?\n/),digits=s=>String(s||'').replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+ for(const line of lines.slice(1)){const p=line.split('\t');if(p.length<12||p[0]!=='5')continue;const text=String(p[11]||'').trim(),conf=Number(p[10]);if(!text||(!Number.isNaN(conf)&&conf<12))continue;words.push({text,left:Number(p[6])||0,top:Number(p[7])||0,width:Number(p[8])||1,height:Number(p[9])||14,cx:(Number(p[6])||0)+(Number(p[8])||1)/2,cy:(Number(p[7])||0)+(Number(p[9])||14)/2})}
+ if(!words.length)return [];
+ const sorted=words.slice().sort((a,b)=>a.cy-b.cy),linesByY=[];
+ for(const w of sorted){let line=linesByY.find(r=>Math.abs(r.cy-w.cy)<=Math.max(8,Math.min(r.height,w.height)*.65));if(!line){line={cy:w.cy,height:w.height,words:[]};linesByY.push(line)}line.words.push(w);line.cy=line.words.reduce((n,x)=>n+x.cy,0)/line.words.length;line.height=Math.max(line.height,w.height)}
+ linesByY.sort((a,b)=>a.cy-b.cy);
+ const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9.]/g,'');
+ let nameX=null,idX=null,headerIndex=-1;
+ for(let i=0;i<Math.min(linesByY.length,12);i++){
+  const row=linesByY[i].words;
+  const id=row.find(w=>/(^st\.?no\.?$|^stno$|^staffno$|^employeeno$|^employeeid$|^id$)/.test(norm(w.text)));
+  const name=row.find(w=>/(^name$|^fullname$|^employeename$)/.test(norm(w.text)));
+  if(id&&name){idX=id.cx;nameX=name.cx;headerIndex=i;break}
+ }
+ const dataRows=linesByY.slice(headerIndex>=0?headerIndex+1:0),out=[];
+ for(const row of dataRows){
+  if(!row.words.length)continue;
+  const ws=row.words.slice().sort((a,b)=>a.cx-b.cx);
+  let numberParts=[],nameParts=[];
+  if(idX!==null&&nameX!==null){
+   const idLeft=idX<nameX;
+   for(const w of ws){if(Math.abs(w.cx-idX)<=Math.abs(w.cx-nameX)){numberParts.push(w)}else nameParts.push(w)}
+  }else{
+   const numeric=ws.filter(w=>/^[0-9٠-٩۰-۹][0-9٠-٩۰-۹\-\/]*$/.test(w.text));
+   const alpha=ws.filter(w=>/[A-Za-z]/.test(w.text));
+   if(numeric.length&&alpha.length){numberParts=numeric;nameParts=alpha}
+   else if(ws.length>=2){const split=ws.findIndex(w=>/[A-Za-z]/.test(w.text));numberParts=ws.slice(0,Math.max(1,split));nameParts=ws.slice(Math.max(1,split))}
+  }
+  const number=numberParts.map(w=>digits(w.text).replace(/[^0-9]/g,'')).filter(Boolean).join('');
+  const name=nameParts.map(w=>w.text).filter(t=>/[A-Za-z]/.test(t)).join(' ').replace(/\s+/g,' ').trim();
+  if(name.length>=2&&number.length>=3&&number.length<=14&&!/^(name|full name|employee name)$/i.test(name))out.push({name,employeeNumber:number,y:row.cy});
+ }
+ const seen=new Set();return out.sort((a,b)=>a.y-b.y).filter(r=>{const k=r.employeeNumber+'|'+r.name.toLowerCase();if(seen.has(k))return false;seen.add(k);return true}).map(({name,employeeNumber})=>({name,employeeNumber}));
+}
+async function runStaffOcr(file){
+ if(!file||!file.type.startsWith('image/')){toast('Please choose a JPG or PNG image.');return}
+ try{
+  toast('Detecting Name and St.No. columns automatically…');
+  const T=await loadTesseract(),worker=await T.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text'&&m.progress>.02){const t=$('toast');if(t)t.textContent='Reading roster… '+Math.round(m.progress*100)+'%'}}});
+  let result;try{result=await worker.recognize(file,{}, {text:true,tsv:true})}finally{await worker.terminate()}
+  const rows=autoDetectStaffRows(result.data.tsv);
+  if(!rows.length){
+   const raw=String(result.data.text||'').trim();
+   openModal('Could not match employee columns','<p class="hint">No reliable pairs were detected. The image was not saved. Check that the table has headers like <b>St.No.</b> and <b>Name</b>, and try a clear, straight image.</p><div class="field"><label>Recognized text (for checking)</label><textarea rows="8" dir="auto">'+esc(raw)+'</textarea></div><p class="hint">You can still import a CSV/TSV file or enter employees manually.</p>',()=>false);
+   $('modalSave').textContent='Close';$('modalSave').onclick=closeModal;return;
+  }
+  const lines=rows.map(r=>r.name+', '+r.employeeNumber);
+  openModal('Review automatically detected employees','<p class="hint">Detected columns by their headings: <b>St.No.</b> → Employee number, <b>Name</b> → Employee name. Check the pairs before saving.</p><div class="field"><label>Employee name, employee number</label><textarea id="bulkNames" rows="14" dir="auto">'+esc(lines.join('\n'))+'</textarea></div>',bulkSaveStaff);
+ }catch(err){toast('Image reading failed. Try a clear JPG or PNG image.')}
+}
 function parseStaffImport(raw){
  const lines=String(raw||'').replace(/^\uFEFF/,'').split(/\r?\n/).filter(x=>x.trim());
  if(!lines.length)return [];
