@@ -257,7 +257,7 @@ function staffRoleSelect(value,id='fRole'){
 }
 function staffForm(s={}){
  const restDays=s.restDays||[];
- return '<div class="field-grid"><div class="field"><label>Full name *</label><input id="fName" value="'+esc(s.name||'')+'" required></div><div class="field"><label>Employee number *</label><input id="fEmployeeNumber" value="'+esc(s.employeeNumber||'')+'" required></div><div class="field"><label>Job title</label>'+staffRoleSelect(s.role||'Nurses (SN)')+'</div><div class="field"><label>Fixed work location (optional)</label><select id="fDept"><option value="">Rotate across eligible locations</option>'+state.center.stations.map(x=>'<option value="'+esc(x)+'" '+(s.department===x?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select><span class="hint">Choose a location to keep this employee in that department for the month.</span></div><div class="field"><label>Shift preference</label><select id="fPref">'+['Rotating','Morning fixed','Evening fixed','Night fixed'].map(x=>'<option '+((s.preference||'Rotating')===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div><div class="field"><label>Weekly rest pattern</label><select id="fRest">'+['Flexible','Fixed 5 on / 2 off'].map(x=>'<option '+((s.restPattern||'Flexible')===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div><div class="field"><label>Weekly target hours</label><input id="fHours" type="number" min="1" max="84" value="'+(s.targetHours||40)+'"></div><div class="field full"><label>Fixed rest days (select two for a fixed pattern)</label><div class="tag-list">'+weekdays.map((x,i)=>'<label class="tag"><input type="checkbox" class="rest-day" value="'+i+'" '+(restDays.includes(i)?'checked':'')+'> '+x+'</label>').join('')+'</div></div><div class="field"><label>Status</label><select id="fActive"><option value="true" '+(s.active!==false?'selected':'')+'>Active</option><option value="false" '+(s.active===false?'selected':'')+'>Inactive</option></select></div></div>';
+ return '<div class="field-grid"><div class="field"><label>Full name *</label><input id="fName" value="'+esc(s.name||'')+'" required></div><div class="field"><label>Employee number *</label><input id="fEmployeeNumber" value="'+esc(s.employeeNumber||'')+'" required></div><div class="field"><label>Job title</label>'+staffRoleSelect(s.role||'Nurses (SN)')+'</div><div class="field"><label>Fixed work location (optional)</label><select id="fDept"><option value="">Rotate across eligible locations</option>'+state.center.stations.map(x=>'<option value="'+esc(x)+'" '+(s.department===x?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select><span class="hint">Choose a location to keep this employee in that department for the month. If shift preference is Rotating, the shift rotates fairly by week.</span></div><div class="field"><label>Shift preference</label><select id="fPref">'+['Rotating','Morning fixed','Evening fixed','Night fixed'].map(x=>'<option '+((s.preference||'Rotating')===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div><div class="field"><label>Weekly rest pattern</label><select id="fRest">'+['Flexible','Fixed 5 on / 2 off'].map(x=>'<option '+((s.restPattern||'Flexible')===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div><div class="field"><label>Weekly target hours</label><input id="fHours" type="number" min="1" max="84" value="'+(s.targetHours||40)+'"></div><div class="field full"><label>Fixed rest days (select two for a fixed pattern)</label><div class="tag-list">'+weekdays.map((x,i)=>'<label class="tag"><input type="checkbox" class="rest-day" value="'+i+'" '+(restDays.includes(i)?'checked':'')+'> '+x+'</label>').join('')+'</div></div><div class="field"><label>Status</label><select id="fActive"><option value="true" '+(s.active!==false?'selected':'')+'>Active</option><option value="false" '+(s.active===false?'selected':'')+'>Inactive</option></select></div></div>';
 }
 function bulkWorkForm(selected){
  const common=key=>{const v=[...new Set(selected.map(s=>s[key]??''))];return v.length===1?v[0]:''};
@@ -338,7 +338,7 @@ function generate(){
   for(let si=0;si<activeShiftCount();si++){
    const clinical=si===0?[...coreStations,...(dow<=4?['Antenatal Clinic','Chronic Disease Clinic']:[])]:coreStations;
    // Preserve every fixed-location nurse in their chosen department and shift.
-   for(const p of nurses.filter(p=>!used.has(p.id)&&fixedLocationFor(p)&&preferredFor(p,si)&&clinical.includes(fixedLocationFor(p))))assign(p,si,fixedLocationFor(p));
+   for(const p of nurses.filter(p=>!used.has(p.id)&&fixedLocationFor(p)&&preferredFor(p,si,wk)&&clinical.includes(fixedLocationFor(p))))assign(p,si,fixedLocationFor(p));
    for(const st of clinical){
     let already=entries.filter(e=>e.date===key&&e.shift===si&&e.station===st).length;
     for(let n=already;n<coverage;n++){
@@ -353,7 +353,7 @@ function generate(){
    if(si===0){
     const triageNurses=entries.filter(e=>e.date===key&&e.shift===0&&e.station==='Examination Room / Triage').length;
     if(triageNurses<coverage){
-     const spare=pickFair(available.filter(p=>roleOf(p)==='Medical Orderlies'&&!used.has(p.id)&&preferredFor(p,0)&&(!fixedLocationFor(p)||fixedLocationFor(p)==='Examination Room / Triage')),0,workload,wk)[0];
+     const spare=pickFair(available.filter(p=>roleOf(p)==='Medical Orderlies'&&!used.has(p.id)&&preferredFor(p,0,wk)&&(!fixedLocationFor(p)||fixedLocationFor(p)==='Examination Room / Triage')),0,workload,wk)[0];
      if(spare)assign(spare,0,'Examination Room / Triage (orderly cover)');
     }
    }
@@ -382,12 +382,17 @@ function generate(){
  save();week=-1;page='schedule';render();
  toast(warnings.length?'Monthly roster generated. Review coverage warnings before publishing.':'Monthly roster generated successfully.');
 }
-function preferredFor(s,si){
- const p=s.preference||'Rotating';
+function preferredFor(s,si,weekNo=0){
+ const p=s.preference||'Rotating',loc=fixedLocationFor(s);
  if(activeShiftCount()===1)return si===0;
  if(p==='Morning fixed'||p==='Full day fixed')return si===0;
  if(p==='Evening fixed')return si===1;
  if(p==='Night fixed')return si===2&&activeShiftCount()>2;
+ if(roleOf(s)==='Medical Orderlies'&&loc==='Examination Room / Triage')return si===0;
+ if(loc&&roleOf(s)==='Nurses (SN)'){
+  const idx=Math.max(0,state.staff.findIndex(x=>x.id===s.id));
+  return si===(idx+weekNo)%activeShiftCount();
+ }
  return true;
 }
 function isEligible(s,dow,weekNo){
