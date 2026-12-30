@@ -214,14 +214,32 @@ function schedulePage(){
  };
  const weekSections=visibleWeeks.map(w=>{
   const dateHeads=w.dates.map(d=>'<th><span>'+weekdays[d.getDay()]+'</span><strong>'+d.getDate()+'</strong></th>').join('');
-  const body=active.map(p=>'<tr><th class="roster-employee"><strong>'+esc(p.name)+'</strong><small>'+esc(p.employeeNumber||'')+'</small><em>'+esc(normalizeStaffRole(p.role||''))+'</em></th>'+w.dates.map(d=>'<td>'+cellFor(p,d)+'</td>').join('')+'</tr>').join('');
+  const roleOrder=['Nurses (SN)','Nursing Supervisor (SSN)','Community Health Nurses','School Health Nurse','Community Health Assistant','Medical Orderlies','Organizer','Other'];
+  const grouped=[...new Set(active.map(p=>normalizeStaffRole(p.role||'')))].sort((a,b)=>{
+   const ai=roleOrder.indexOf(a),bi=roleOrder.indexOf(b);
+   return (ai<0?999:ai)-(bi<0?999:bi)||a.localeCompare(b);
+  });
+  const body=grouped.map(role=>{
+   const people=active.filter(p=>normalizeStaffRole(p.role||'')===role);
+   const rows=people.map(p=>'<tr><th class="roster-employee"><strong>'+esc(p.name)+'</strong><small>'+esc(p.employeeNumber||'')+'</small></th>'+w.dates.map(d=>'<td>'+cellFor(p,d)+'</td>').join('')+'</tr>').join('');
+   const note=role==='Nursing Supervisor (SSN)'?'<small class="roster-group-note">Supervisory role · no operational duties assigned</small>':'';
+   return '<tr class="roster-role-divider"><th colspan="'+(w.dates.length+1)+'"><strong>'+esc(role)+'</strong> · '+people.length+' employee(s) '+note+'</th></tr>'+rows;
+  }).join('');
   return '<section class="card roster-week"><div class="roster-week-head"><div><h2>Week '+(w.wi+1)+' / الأسبوع '+weekNames[w.wi]+'</h2><p>'+dateLabel(iso(w.dates[0]))+' – '+dateLabel(iso(w.dates[w.dates.length-1]))+'</p></div><span>'+w.dates.length+' days</span></div><div class="roster-table-scroll"><table class="roster-people-table"><thead><tr><th class="roster-employee-head">Employee / الموظف</th>'+dateHeads+'</tr></thead><tbody>'+body+'</tbody></table></div></section>';
  }).join('');
  const shiftInfo='<div class="roster-legend"><span><b class="morning-key">AM</b> Morning / صباحي</span><span><b class="evening-key">PM</b> Evening / مسائي</span>'+(activeShiftCount()>2?'<span><b class="night-key">N</b> Night / ليلي</span>':'')+'<span><b class="rest-key">OFF</b> Rest / راحة</span><span><b class="leave-key">L</b> Leave / إجازة</span><small>Location codes are shown inside each cell. Tap or hold a cell to view its full location.</small></div>';
  const periodDates=visibleWeeks.flatMap(w=>w.dates),keys=periodDates.map(iso);
- const workload=active.map(p=>{
-  const es=sch.entries.filter(e=>e.staffId===p.id&&keys.includes(e.date)),hours=es.reduce((n,e)=>n+(e.shift>=0?shiftHours(e.shift):0),0);
-  return '<tr><td><strong>'+esc(p.name)+'</strong></td><td>'+es.filter(e=>e.shift===0).length+'</td><td>'+es.filter(e=>e.shift===1).length+'</td><td>'+es.filter(e=>e.shift===2).length+'</td><td>'+es.filter(e=>e.shift===-1).length+'</td><td><strong>'+hours.toFixed(1)+' h</strong></td></tr>';
+ const roleOrder=['Nurses (SN)','Nursing Supervisor (SSN)','Community Health Nurses','School Health Nurse','Community Health Assistant','Medical Orderlies','Organizer','Other'];
+ const workload=[...new Set(active.map(p=>normalizeStaffRole(p.role||'')))].sort((a,b)=>{
+  const ai=roleOrder.indexOf(a),bi=roleOrder.indexOf(b);
+  return (ai<0?999:ai)-(bi<0?999:bi)||a.localeCompare(b);
+ }).map(role=>{
+  const people=active.filter(p=>normalizeStaffRole(p.role||'')===role);
+  const rows=people.map(p=>{
+   const es=sch.entries.filter(e=>e.staffId===p.id&&keys.includes(e.date)),hours=es.reduce((n,e)=>n+(e.shift>=0?shiftHours(e.shift):0),0);
+   return '<tr><td><strong>'+esc(p.name)+'</strong></td><td>'+es.filter(e=>e.shift===0).length+'</td><td>'+es.filter(e=>e.shift===1).length+'</td><td>'+es.filter(e=>e.shift===2).length+'</td><td>'+es.filter(e=>e.shift===-1).length+'</td><td><strong>'+hours.toFixed(1)+' h</strong></td></tr>';
+  }).join('');
+  return '<tr class="roster-role-divider"><th colspan="6">'+esc(role)+'</th></tr>'+rows;
  }).join('');
  const summary='<details class="card unified-summary"><summary>Employee hours summary / ملخص ساعات الموظفين</summary><div class="table-wrap"><table><thead><tr><th>Employee / الموظف</th><th>AM</th><th>PM</th><th>Night</th><th>Rest</th><th>Hours</th></tr></thead><tbody>'+workload+'</tbody></table></div></details>';
  const gaps=sch.warnings?.length?'<div class="local-banner schedule-warning"><strong>Coverage needs review / مراجعة التغطية</strong><p>'+esc(sch.warnings.length>1?sch.warnings.slice(0,3).join(' · '):sch.warnings[0])+(sch.warnings.length>3?' · +'+(sch.warnings.length-3)+' more':'')+'</p></div>':'';
@@ -324,9 +342,7 @@ function generate(){
      else warnings.push(dateLabel(key)+' · '+shiftName(si)+' · '+st+' (nursing coverage short)');
     }
    }
-   // Nursing supervisor remains in the administration office only.
-   const supervisors=pickFair(available.filter(p=>roleOf(p)==='Nursing Supervisor (SSN)'&&!used.has(p.id)&&preferredFor(p,si)),si,workload,wk);
-   if(supervisors[0])assign(supervisors[0],si,'Admin Office');
+   // Nursing supervisors are not assigned operational duties.
    // Orderlies work in supplies/preparation, never in treatment, EPI or clinics.
    const orderlies=pickFair(available.filter(p=>roleOf(p)==='Medical Orderlies'&&!used.has(p.id)&&preferredFor(p,si)),si,workload,wk);
    if(orderlies[0])assign(orderlies[0],si,'Supplies & Preparation');
