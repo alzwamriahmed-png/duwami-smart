@@ -686,7 +686,7 @@ async function readRosterWorkbookInWorker(buffer,onProgress){
   const finish=(fn,value)=>{if(settled)return;settled=true;worker.terminate();URL.revokeObjectURL(url);fn(value)};
   worker.onmessage=e=>{if(e.data&&e.data.ok)finish(resolve,e.data.grids);else finish(reject,Error(e.data?.error||'Spreadsheet parsing failed'))};
   worker.onerror=e=>finish(reject,Error(e.message||'Spreadsheet worker failed'));
-  if(onProgress)onProgress(18);worker.postMessage(buffer,[buffer]);
+  if(onProgress)onProgress(18);const transferable=buffer.slice(0);worker.postMessage(transferable,[transferable]);
  });
 }
 async function readRosterWorkbookMain(buffer){
