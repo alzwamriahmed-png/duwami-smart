@@ -706,16 +706,21 @@ function rosterLooseTextRows(raw){
  const seen=new Set();return out.filter(r=>{const k=r.employeeNumber+'|'+r.name.toLocaleLowerCase();if(seen.has(k))return false;seen.add(k);return true});
 }
 async function downscaleRosterImage(blob,maxSide=1900){
- const bitmap=await createImageBitmap(blob);
+ let source=null,objectUrl='';
  try{
-  const longest=Math.max(bitmap.width,bitmap.height);
+  if(typeof createImageBitmap==='function'){try{source=await createImageBitmap(blob)}catch(_){source=null}}
+  if(!source){
+   objectUrl=URL.createObjectURL(blob);
+   source=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('Image could not be decoded'));img.src=objectUrl});
+  }
+  const sw=source.width||source.naturalWidth,sh=source.height||source.naturalHeight,longest=Math.max(sw,sh);
   if(longest<=maxSide)return blob;
-  const ratio=maxSide/longest,w=Math.max(1,Math.round(bitmap.width*ratio)),h=Math.max(1,Math.round(bitmap.height*ratio));
+  const ratio=maxSide/longest,w=Math.max(1,Math.round(sw*ratio)),h=Math.max(1,Math.round(sh*ratio));
   const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
   const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw Error('Image processing is unavailable');
-  ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(bitmap,0,0,w,h);
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(source,0,0,w,h);
   return await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Image optimization failed')),'image/jpeg',.9));
- }finally{if(bitmap.close)bitmap.close()}
+ }finally{if(source&&typeof source.close==='function')source.close();if(objectUrl)URL.revokeObjectURL(objectUrl)}
 }
 async function recognizeRosterImage(blob,onProgress){
  const optimized=await downscaleRosterImage(blob,1900);
