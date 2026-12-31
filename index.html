@@ -97,6 +97,19 @@ html[dir="rtl"] th,html[dir="rtl"] td{text-align:right}html[dir="rtl"] .nav butt
 .roster-key>div{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
 .roster-key span{font-size:10px;background:#f2f6f3;color:#52665d;padding:5px 7px;border-radius:6px}
 
+
+/* DAWAM 2027 responsive visual refresh */
+:root{--ink:#172b35;--muted:#71828b;--line:#e1e8eb;--paper:#fff;--bg:#f3f6f8;--green:#087e72;--green2:#e3f3f0;--gold:#bd8737;--red:#c34f55;--blue:#526fbb;--shadow:0 10px 30px rgba(24,48,58,.065)}
+html{background:var(--bg);scroll-behavior:smooth}body{min-height:100vh;min-height:100dvh;color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,sans-serif;background:radial-gradient(ellipse at 85% -10%,#dcefeb 0,transparent 34%),var(--bg);font-size:14px;line-height:1.55}button,input,select,textarea{font-family:inherit}button{transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease}button:active{transform:translateY(1px)}
+.topbar{background:linear-gradient(112deg,#102f3a 0%,#075d5b 55%,#087e72 100%);padding:env(safe-area-inset-top) max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left));box-shadow:0 8px 24px rgba(9,58,62,.16)}.top-inner{max-width:1600px;min-height:74px;gap:14px}.brand{gap:12px}.brand-mark{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#ffffff30,#ffffff0b);border:1px solid #ffffff3a;box-shadow:inset 0 1px 0 #ffffff24;font-size:18px}.brand strong{font-size:17px;letter-spacing:.14em}.brand small{font-size:10px;letter-spacing:.12em;color:#c6e5df}.top-actions{gap:7px}.top-actions button{border:1px solid #ffffff35;background:#ffffff14;border-radius:12px;padding:9px 12px;font-weight:650;backdrop-filter:blur(8px)}.top-actions button:hover{background:#ffffff26;border-color:#ffffff70}
+.shell{max-width:1600px;grid-template-columns:246px minmax(0,1fr);gap:24px;padding:26px 24px 52px}.side{top:94px;border:1px solid #e0e8e9;border-radius:20px;padding:11px;background:rgba(255,255,255,.88);box-shadow:0 12px 35px rgba(27,54,65,.06);backdrop-filter:blur(12px)}.nav{gap:5px}.nav button{min-height:44px;border-radius:12px;padding:11px 13px;color:#60747c;font-weight:650;gap:11px}.nav button:hover{background:#f1f7f6;color:#176c65}.nav button.active{background:linear-gradient(100deg,#e2f3ef,#edf7f5);color:#08766c;box-shadow:inset 3px 0 0 #0b897b}.nav .ico{font-size:17px}.side-note{border-color:#e8edef;color:#84939a;line-height:1.7}.content{min-width:0}.page-head{align-items:center;margin:2px 0 22px;gap:16px}.eyebrow{font-size:10px;letter-spacing:.17em;color:#16877c}.page-head h1{font-size:clamp(23px,2.1vw,31px);letter-spacing:-.045em;font-weight:800;color:#18323b}.page-head p{font-size:12px;color:#75868e}.actions{gap:8px}.btn{border:1px solid #dfe7e9;background:#fff;color:#29434a;border-radius:11px;padding:9px 14px;box-shadow:0 2px 5px rgba(23,49,57,.025);font-weight:700}.btn:hover{border-color:#a9d3ca;background:#f7fcfa;box-shadow:0 5px 14px rgba(20,99,88,.08)}.btn.primary{background:linear-gradient(125deg,#08766d,#0d9485);border-color:#08766d;color:#fff;box-shadow:0 6px 16px rgba(8,126,114,.2)}.btn.primary:hover{background:linear-gradient(125deg,#07675f,#087e72)}.btn.soft{background:#eaf6f2;border-color:#d2eae2;color:#167267}.btn.danger{color:#b94d53}.grid{gap:15px}.card{border:1px solid #e2e9eb;border-radius:18px;padding:18px;background:rgba(255,255,255,.96);box-shadow:var(--shadow)}.stats{gap:14px}.stat-label{font-size:11px;color:#71838b}.stat-value{font-size:clamp(25px,2.3vw,32px);color:#193b43}.stat-foot{color:#91a0a5}.section-title{font-size:14px;color:#213c43}.local-banner{border:1px solid #d5eae3;background:linear-gradient(110deg,#e9f6f1,#f2f9f6);color:#376b5b;border-radius:12px;padding:11px 14px}.field input,.field select,.field textarea,.import-person input,.import-person select,.toolbar select,.toolbar input{border:1px solid #dce6e8;border-radius:10px;background:#fbfcfd;color:#1e3840;transition:border-color .15s,box-shadow .15s}.field input:focus,.field select:focus,.field textarea:focus,.import-person input:focus,.import-person select:focus{border-color:#72b9ad;box-shadow:0 0 0 3px #dff2ed;outline:0}.table-wrap,.schedule-table-wrap{border-color:#e0e8e9;border-radius:13px}th{color:#687d84;background:#f5f8f9}.modal-backdrop{backdrop-filter:blur(7px);padding:18px}.modal{border:1px solid #e2eaeb;border-radius:20px;padding:22px;box-shadow:0 25px 90px rgba(15,42,49,.25)}.modal-head h2{color:#1d3941}.import-progress{padding:20px}.import-progress-card{border:1px solid #e3ecec;border-radius:22px;box-shadow:0 28px 90px rgba(7,39,42,.24)}.import-progress-track{background:#e8eff0}.import-progress-fill{background:linear-gradient(90deg,#087e72,#52bca7)}.app-version-status{vertical-align:middle}
+.schedule-heading h2{color:#1c3b43}.schedule-summary>div{background:#f3f7f8;border:1px solid #e8edef}.schedule-table th,.schedule-table td{border-color:#e6edef}.schedule-table thead th{background:#f3f7f8}.unified-roster{border-color:#dfe8e9;border-radius:14px;background:#fff}.unified-title{border-color:#e2eaeb}.unified-table thead th{background:#f3f7f8}.unified-location{background:#f7f9fa;color:#2a454b}
+@media(min-width:901px){.shell{align-items:start}.side{max-height:calc(100vh - 112px);overflow:auto}}
+@media(min-width:641px) and (max-width:1100px){.shell{grid-template-columns:205px minmax(0,1fr);gap:16px;padding:20px 16px 42px}.side{padding:8px}.nav button{font-size:11px;padding:10px}.card{padding:15px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.shell{grid-template-columns:1fr;padding:14px 14px 38px;gap:14px}.side{top:74px;border-radius:15px;padding:6px;box-shadow:0 7px 20px rgba(27,54,65,.07)}.nav{gap:4px}.nav button{min-height:40px;padding:8px 12px;border-radius:10px}.nav button.active{box-shadow:inset 0 -2px 0 #0b897b}.top-inner{min-height:66px}.page-head{margin:4px 0 17px}.side-note{display:none}}
+@media(max-width:640px){.topbar{padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}.top-inner{min-height:60px;gap:8px}.brand{gap:8px}.brand-mark{width:35px;height:35px;border-radius:11px;font-size:15px}.brand strong{font-size:14px}.brand small{font-size:8px}.top-actions{gap:5px}.top-actions button{border-radius:9px;padding:7px 8px;font-size:11px}.shell{padding:10px 10px 30px;gap:11px}.side{top:60px;padding:5px;border-radius:12px}.nav button{min-height:37px;padding:7px 10px;font-size:10px;gap:6px}.nav .ico{font-size:14px;width:16px}.page-head{gap:10px;margin:3px 0 14px}.page-head h1{font-size:23px}.page-head p{font-size:11px;line-height:1.45}.page-head .actions{width:100%}.page-head .actions .btn{flex:1}.card{padding:13px;border-radius:15px}.grid{gap:10px}.stats{gap:9px}.stat-value{font-size:25px}.stat-foot{font-size:9px}.section-title{font-size:13px}.btn{padding:8px 10px;font-size:11px}.field-grid{gap:9px}.field input,.field select,.field textarea{padding:9px;font-size:13px}.modal-backdrop{padding:8px;align-items:flex-end}.modal{width:100%;max-height:92dvh;border-radius:20px 20px 12px 12px;padding:16px}.import-review-list{max-height:64dvh}.import-person{gap:7px}.schedule-summary{gap:7px}.schedule-summary>div{padding:8px;border-radius:10px}.schedule-summary strong{font-size:18px}.schedule-table th,.schedule-table td{min-width:74px}.unified-roster{padding:8px}.foot{padding:15px 10px calc(15px + env(safe-area-inset-bottom));font-size:9px}}
+@media(max-width:380px){.brand small{display:none}.top-actions button{padding:6px}.nav button{padding:7px 8px;font-size:9px}.nav .ico{display:none}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.page-head h1{font-size:21px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -112,7 +125,7 @@ html[dir="rtl"] th,html[dir="rtl"] td{text-align:right}html[dir="rtl"] .nav butt
 </nav><div class="side-note">PRIVATE WORKSPACE<br>Saved on this device only.</div></aside>
 <main class="content" id="view"></main>
 </div>
-<div class="foot">DAWAM · Offline-first scheduling · Your data stays on this device <span id="appVersionStatus" class="app-version-status">Build 44 · Checking…</span></div>
+<div class="foot">DAWAM · Offline-first scheduling · Your data stays on this device <span id="appVersionStatus" class="app-version-status">Build 45 · Checking…</span></div>
 </div>
 <div class="modal-backdrop" id="modal"><div class="modal"><div class="modal-head"><h2 id="modalTitle">Add staff member</h2><button class="close" id="modalClose">✕</button></div><div id="modalBody"></div><div class="modal-actions"><button class="btn" id="modalCancel">Cancel</button><button class="btn primary" id="modalSave">Save</button></div></div></div>
 <div class="toast" id="toast"></div><div class="import-progress" id="importProgress" role="status" aria-live="polite" aria-atomic="true"><div class="import-progress-card"><div class="import-progress-icon">↥</div><h3 class="import-progress-title" id="importProgressTitle">Reading employee file…</h3><div class="import-progress-sub" id="importProgressSub"></div><div class="import-progress-track"><div class="import-progress-fill" id="importProgressFill"></div></div><div class="import-progress-stats"><div><div class="import-progress-count" id="importProgressCount">0</div><div class="import-progress-count-label" id="importProgressCountLabel">Employees found</div></div><div id="importProgressDetail">Preparing file…</div></div></div></div><input id="fileInput" type="file" accept="application/json,.json" class="hidden"><input id="staffImportFile" type="file" accept=".csv,.tsv,.txt,.json,.xlsx,.xls,.ods,.docx,.pdf,.rtf,.html,.htm,.xml,.jpg,.jpeg,.png,.webp,.heic,.heif,image/*,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden">
@@ -625,7 +638,7 @@ function autoDetectStaffRows(tsv){
  for(const line of lines.slice(1)){const p=line.split('\t');if(p.length<12||p[0]!=='5')continue;const text=String(p[11]||'').trim(),conf=Number(p[10]);if(!text||(!Number.isNaN(conf)&&conf<5))continue;const left=Number(p[6])||0,top=Number(p[7])||0,width=Number(p[8])||1,height=Number(p[9])||14;words.push({text,left,top,width,height,cx:left+width/2,cy:top+height/2})}
  if(!words.length)return [];
  const sorted=words.slice().sort((a,b)=>a.cy-b.cy),linesByY=[];
- for(const w of sorted){let line=linesByY.find(r=>Math.abs(r.cy-w.cy)<=Math.max(10,Math.min(r.height,w.height)*.8));if(!line){line={cy:w.cy,height:w.height,words:[]};linesByY.push(line)}line.words.push(w);line.cy=line.words.reduce((n,x)=>n+x.cy,0)/line.words.length;line.height=Math.max(line.height,w.height)}
+ for(const w of sorted){let line=linesByY[linesByY.length-1];if(!line||Math.abs(line.cy-w.cy)>Math.max(10,Math.min(line.height,w.height)*.8)){line={cy:w.cy,height:w.height,words:[]};linesByY.push(line)}line.words.push(w);line.cy+=(w.cy-line.cy)/line.words.length;line.height=Math.max(line.height,w.height)}
  linesByY.sort((a,b)=>a.cy-b.cy);
  let nameX=null,idX=null,roleX=null,headerIndex=-1;
  for(let i=0;i<Math.min(linesByY.length,20);i++){
@@ -663,6 +676,23 @@ function loadDawamLibrary(src,globalName){
  if(window[globalName])return Promise.resolve(window[globalName]);
  const key='dawam-lib-'+globalName;if(window[key])return window[key];
  window[key]=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=src;script.async=true;script.onload=()=>window[globalName]?resolve(window[globalName]):reject(Error(globalName+' unavailable'));script.onerror=()=>reject(Error('Could not load '+globalName));document.head.appendChild(script)});return window[key];
+}
+async function readRosterWorkbookInWorker(buffer,onProgress){
+ const source=`importScripts('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
+ self.onmessage=e=>{try{const book=XLSX.read(e.data,{type:'array',cellText:true,cellDates:false});const grids=book.SheetNames.map(name=>XLSX.utils.sheet_to_json(book.Sheets[name],{header:1,raw:false,defval:''}));self.postMessage({ok:true,grids})}catch(error){self.postMessage({ok:false,error:String(error&&error.message||error)})}};`;
+ const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+ return new Promise((resolve,reject)=>{
+  const worker=new Worker(url);let settled=false;
+  const finish=(fn,value)=>{if(settled)return;settled=true;worker.terminate();URL.revokeObjectURL(url);fn(value)};
+  worker.onmessage=e=>{if(e.data&&e.data.ok)finish(resolve,e.data.grids);else finish(reject,Error(e.data?.error||'Spreadsheet parsing failed'))};
+  worker.onerror=e=>finish(reject,Error(e.message||'Spreadsheet worker failed'));
+  if(onProgress)onProgress(18);worker.postMessage(buffer,[buffer]);
+ });
+}
+async function readRosterWorkbookMain(buffer){
+ const XLSX=await loadDawamLibrary('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js','XLSX');
+ const book=XLSX.read(buffer,{type:'array',cellText:true,cellDates:false});
+ return book.SheetNames.map(name=>XLSX.utils.sheet_to_json(book.Sheets[name],{header:1,raw:false,defval:''}));
 }
 function rosterGridRows(grid){
  const rows=(grid||[]).map(r=>(Array.isArray(r)?r:[r]).map(v=>String(v??'').trim())).filter(r=>r.some(Boolean));if(!rows.length)return [];
@@ -730,11 +760,12 @@ async function recognizeRosterImage(blob,onProgress){
 }
 function pdfRosterRowsFromPage(items){
  const grouped=[];
- for(const item of items){
-  const y=item.y;
-  let line=grouped.find(r=>Math.abs(r.y-y)<3.5);
-  if(!line){line={y,items:[]};grouped.push(line)}
+ const ordered=items.slice().sort((a,b)=>b.y-a.y);
+ for(const item of ordered){
+  let line=grouped[grouped.length-1];
+  if(!line||Math.abs(line.y-item.y)>=3.5){line={y:item.y,items:[]};grouped.push(line)}
   line.items.push(item);
+  line.y+=(item.y-line.y)/line.items.length;
  }
  grouped.sort((a,b)=>b.y-a.y);
  const out=[],warnings=[];let activeRole='';
@@ -790,7 +821,17 @@ async function extractRosterFile(file,onProgress){
  const ext=(file.name.split('.').pop()||'').toLowerCase(),type=file.type||'';
  if(type.startsWith('image/')||['jpg','jpeg','png','webp','bmp','tif','tiff','heic','heif'].includes(ext)){let blob=file;if(ext==='heic'||ext==='heif'){const conv=await loadDawamLibrary('https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js','heic2any');blob=await conv({blob:file,toType:'image/jpeg',quality:.9});if(Array.isArray(blob))blob=blob[0]}return recognizeRosterImage(blob,onProgress)}
  if(ext==='pdf'||type==='application/pdf')return pdfRoster(file,onProgress);
- if(['xlsx','xls','ods'].includes(ext)||/spreadsheet|excel|opendocument.spreadsheet/.test(type)){const XLSX=await loadDawamLibrary('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js','XLSX'),book=XLSX.read(await file.arrayBuffer(),{type:'array',cellText:true,cellDates:false}),rows=[];for(const sheet of book.SheetNames)rows.push(...rosterGridRows(XLSX.utils.sheet_to_json(book.Sheets[sheet],{header:1,raw:false,defval:''})));return rows}
+ if(['xlsx','xls','ods'].includes(ext)||/spreadsheet|excel|opendocument.spreadsheet/.test(type)){
+  if(onProgress)onProgress({stage:'workbook',percent:5,found:0});
+  const buffer=await file.arrayBuffer();let grids;
+  if(typeof Worker!=='undefined'&&typeof Blob!=='undefined'&&URL.createObjectURL){
+   try{grids=await readRosterWorkbookInWorker(buffer,p=>onProgress&&onProgress({stage:'workbook',percent:p,found:0}))}
+   catch(workerError){console.warn('Spreadsheet worker fallback',workerError);grids=await readRosterWorkbookMain(buffer)}
+  }else grids=await readRosterWorkbookMain(buffer);
+  const rows=[];for(const grid of grids)rows.push(...rosterGridRows(grid));
+  if(onProgress)onProgress({stage:'done',found:rows.length});
+  return rows;
+ }
  if(ext==='docx'||/wordprocessingml/.test(type)){const mammoth=await loadDawamLibrary('https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js','mammoth'),result=await mammoth.convertToHtml({arrayBuffer:await file.arrayBuffer()}),doc=new DOMParser().parseFromString(result.value,'text/html'),grid=[...doc.querySelectorAll('tr')].map(tr=>[...tr.querySelectorAll('th,td')].map(td=>td.textContent.trim()));let rows=rosterGridRows(grid);if(!rows.length)rows=rosterTextRows(doc.body.textContent);if(!rows.length)rows=rosterLooseTextRows(doc.body.textContent);return rows}
  if(['html','htm','xml'].includes(ext)||/text\/html|xml/.test(type)){const doc=new DOMParser().parseFromString(await file.text(),'text/html'),grid=[...doc.querySelectorAll('tr')].map(tr=>[...tr.querySelectorAll('th,td')].map(td=>td.textContent.trim()));let rows=rosterGridRows(grid);if(!rows.length)rows=rosterTextRows(doc.body.textContent);return rows}
  if(ext==='json'||type==='application/json'){const data=JSON.parse(await file.text()),items=Array.isArray(data)?data:(Array.isArray(data.staff)?data.staff:(Array.isArray(data.employees)?data.employees:[])),mapped=items.map(x=>({name:String(x.name||x.fullName||x.employeeName||x['Full Name']||''),employeeNumber:String(x.employeeNumber||x.staffNo||x.staffNumber||x.employeeId||x.id||'')})).filter(x=>x.name&&x.employeeNumber);return mapped.length?mapped:rosterTextRows(JSON.stringify(data))}
@@ -834,6 +875,10 @@ function updateImportProgress(info={}){
   fill.style.width=Math.max(8,Math.min(92,Number(info.percent)||8))+'%';
   $('importProgressTitle').textContent=importProgressText('جارٍ التعرف على النصوص','Recognizing text');
   $('importProgressDetail').textContent=(Number(info.percent)||0)+'%';
+ }else if(info.stage==='workbook'){
+  fill.style.width=Math.max(8,Math.min(88,Number(info.percent)||8))+'%';
+  $('importProgressTitle').textContent=importProgressText('جارٍ تحليل ملف Excel في الخلفية','Processing spreadsheet in background');
+  $('importProgressDetail').textContent=importProgressText('قراءة ملف Excel — '+(Number(info.percent)||0)+'%','Reading workbook — '+(Number(info.percent)||0)+'%');
  }else if(info.stage==='loading'){
   fill.style.width='8%';
   $('importProgressTitle').textContent=importProgressText('جارٍ تجهيز محرك قراءة النصوص','Preparing text recognition engine');
@@ -846,11 +891,12 @@ function hideImportProgress(){const box=$('importProgress');if(box)box.classList
 async function importStaffFile(file){
  showImportProgress(file);
  try{
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   const rows=await extractRosterFile(file,updateImportProgress);
   updateImportProgress({stage:'done',found:rows.length});$('importProgressFill').style.width='100%';
   $('importProgressTitle').textContent=importProgressText('اكتملت قراءة الملف','File reading complete');
   $('importProgressDetail').textContent=importProgressText('جارٍ تجهيز قائمة المراجعة','Preparing review list');
-  await new Promise(resolve=>setTimeout(resolve,450));hideImportProgress();reviewRosterRows(rows);
+  await new Promise(resolve=>setTimeout(resolve,120));hideImportProgress();reviewRosterRows(rows);
  }catch(err){hideImportProgress();console.error(err);toast(err.message||'Could not read this file.')}
 }
 async function runStaffOcr(file){return importStaffFile(file)}
@@ -894,7 +940,7 @@ $('modalSave').onclick=()=>{if(modalSave)modalSave()};
 $('exportBtn').onclick=exportBackup;$('importBtn').onclick=()=>$('fileInput').click();$('printBtn').onclick=()=>window.print();
 $('staffImportFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{await importStaffFile(f)}finally{e.target.value=''}});
 $('fileInput').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const v=JSON.parse(await f.text());if(!v||v.version!==1||!Array.isArray(v.staff)||!v.center)throw Error('Invalid backup format');if(!confirm(tr('Restore this backup and replace all current DAWAM data on this device?')))return;state=v;save();page='dashboard';render();toast('Backup restored.')}catch(err){toast('Could not restore: '+err.message)}finally{e.target.value=''}});
-const APP_BUILD_VERSION=44;
+const APP_BUILD_VERSION=45;
 let appRegistration=null,updateReloading=false;
 async function refreshBuildStatus(){
  const el=$('appVersionStatus');if(!el)return;
