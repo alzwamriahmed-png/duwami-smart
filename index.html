@@ -272,7 +272,8 @@ function staffRoleSelect(value,id='fRole'){
 }
 function staffForm(s={}){
  const restDays=s.restDays||[],count=activeShiftCount();
- const prefOptions=[['Rotating','Rotating / متناوب'],['Morning fixed','Morning fixed / صباح ثابت'],['Afternoon fixed','Afternoon fixed / مساء ثابت']];
+ const prefOptions=[['Rotating','Rotating / متناوب'],['Morning fixed','Morning fixed / صباح ثابت']];
+ if(count>=2)prefOptions.push(['Afternoon fixed','Afternoon fixed / مساء ثابت']);
  if(count===3)prefOptions.push(['Night fixed','Night fixed / ليل ثابت']);
  return '<div class="field-grid"><div class="field"><label>Full name *</label><input id="fName" value="'+esc(s.name||'')+'" required></div><div class="field"><label>Employee number *</label><input id="fEmployeeNumber" value="'+esc(s.employeeNumber||'')+'" required></div><div class="field"><label>Job title</label>'+staffRoleSelect(s.role||'Nurses (SN)')+'</div><div class="field"><label>Fixed work location (optional)</label><select id="fDept"><option value="">Rotate across eligible locations</option>'+state.center.stations.map(x=>'<option value="'+esc(x)+'" '+(s.department===x?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select><span class="hint">A selected location remains fixed. A blank location allows eligible locations to be assigned.</span></div><div class="field"><label>Shift preference</label><select id="fPref">'+prefOptions.map(([v,l])=>'<option value="'+v+'" '+((s.preference||'Rotating')===v?'selected':'')+'>'+l+'</option>').join('')+'</select><span class="hint">Fixed means the employee is never moved to another shift.</span></div><div class="field"><label>Rest days</label><span class="hint">Select the exact weekly days off. Leave empty for automatic 5-on / 2-off rotation.</span><div class="tag-list">'+weekdays.map((x,i)=>'<label class="tag"><input type="checkbox" class="rest-day" value="'+i+'" '+(restDays.includes(i)?'checked':'')+'> '+x+'</label>').join('')+'</div></div><div class="field"><label>Weekly target hours</label><input id="fHours" type="number" min="1" max="84" value="'+(s.targetHours||40)+'"></div><div class="field"><label>Status</label><select id="fActive"><option value="true" '+(s.active!==false?'selected':'')+'>Active</option><option value="false" '+(s.active===false?'selected':'')+'>Inactive</option></select></div></div>';
 }
@@ -409,10 +410,10 @@ function generate(){
 function preferredFor(s,si,weekNo=0){
  const p=s.preference||'Rotating',loc=fixedLocationFor(s),count=activeShiftCount();
  if(si<0||si>=count)return false;
- if(count===1)return si===0;
  if(p==='Morning fixed'||p==='Full day fixed')return si===0;
- if(p==='Afternoon fixed')return si===1;
+ if(p==='Afternoon fixed')return si===1&&count>=2;
  if(p==='Night fixed')return si===2&&count===3;
+ if(count===1)return si===0;
  if(roleOf(s)==='Medical Orderlies'&&loc==='Examination Room / Triage')return si===0;
  if(loc&&roleOf(s)==='Nurses (SN)'){
   const idx=Math.max(0,state.staff.findIndex(x=>x.id===s.id));
