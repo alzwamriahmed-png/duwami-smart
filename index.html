@@ -589,7 +589,7 @@ function openStaffColumnPicker(file){
 function setStaffOcrZoom(value){staffOcrZoom=Math.max(.5,Math.min(5,Number(value)||1));if(!staffOcrImage||!staffOcrCanvas)return;staffOcrCanvas.width=Math.max(1,Math.round(staffOcrImage.naturalWidth*staffOcrBaseScale*staffOcrZoom));staffOcrCanvas.height=Math.max(1,Math.round(staffOcrImage.naturalHeight*staffOcrBaseScale*staffOcrZoom));$('staffZoom').value=String(staffOcrZoom);$('staffZoomValue').textContent=Math.round(staffOcrZoom*100)+'%';drawStaffOcrPicker()}
 function drawStaffOcrPicker(){if(!staffOcrCtx||!staffOcrImage)return;const c=staffOcrCanvas,ctx=staffOcrCtx;ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(staffOcrImage,0,0,c.width,c.height);if(staffOcrRegion){const r=staffOcrRegion,x=r.x*c.width,y=r.y*c.height,w=r.w*c.width,h=r.h*c.height;ctx.fillStyle='rgba(31,190,133,.20)';ctx.strokeStyle='#36e0a4';ctx.lineWidth=Math.max(3,c.width/450);ctx.setLineDash([Math.max(8,c.width/180),Math.max(5,c.width/300)]);ctx.fillRect(x,y,w,h);ctx.strokeRect(x,y,w,h);ctx.setLineDash([]);ctx.fillStyle='#0c684d';ctx.fillRect(x,y,Math.min(w,230),Math.max(25,c.height/45));ctx.fillStyle='#fff';ctx.font='bold '+Math.max(13,c.width/90)+'px sans-serif';ctx.fillText('NAME + ID',x+8,y+Math.max(18,c.height/60))}}
 function updateStaffOcrPicker(){if(!$('staffOcrStatus'))return;$('staffOcrStatus').textContent=staffOcrRegion?'Area selected · name and number together':'No area selected';$('staffOcrHint').textContent=staffOcrRegion?'One area selected. Tap Extract employees to read it.':'Draw one box around both columns and all employee rows.';drawStaffOcrPicker()}
-function cropStaffRegion(region){const img=staffOcrImage,x=Math.round(region.x*img.naturalWidth),y=Math.round(region.y*img.naturalHeight),w=Math.max(1,Math.round(region.w*img.naturalWidth)),h=Math.max(1,Math.round(region.h*img.naturalHeight)),scale=Math.min(5,Math.max(2,Math.ceil(2600/Math.max(w,h)))),c=document.createElement('canvas');c.width=w*scale;c.height=h*scale;const ctx=c.getContext('2d');ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,x,y,w,h,0,0,c.width,c.height);return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('Crop failed')),'image/png'))}
+function cropStaffRegion(region){const img=staffOcrImage,x=Math.round(region.x*img.naturalWidth),y=Math.round(region.y*img.naturalHeight),w=Math.max(1,Math.round(region.w*img.naturalWidth)),h=Math.max(1,Math.round(region.h*img.naturalHeight)),scale=Math.min(3,Math.max(1.5,Math.ceil(1800/Math.max(w,h)))),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*scale));c.height=Math.max(1,Math.round(h*scale));const ctx=c.getContext('2d',{alpha:false});ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,x,y,w,h,0,0,c.width,c.height);return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('Crop failed')),'image/jpeg',.92))}
 function staffRowsFromTsv(tsv){
  const words=[],lines=String(tsv||'').split(/\r?\n/),norm=s=>String(s||'').replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
  for(const line of lines.slice(1)){const p=line.split('\t');if(p.length<12||p[0]!=='5')continue;const text=String(p[11]||'').trim(),conf=Number(p[10]);if(!text||(!Number.isNaN(conf)&&conf<10))continue;words.push({text:norm(text),top:Number(p[7])||0,left:Number(p[6])||0,height:Number(p[9])||14})}
@@ -705,9 +705,22 @@ function rosterLooseTextRows(raw){
  for(const line of lines){const clean=line.replace(/[|¦]/g,' ').replace(/\s+/g,' ').trim();if(!clean||/(st\.?\s*no|staff\s*no|employee\s*(id|no|number)|full\s*name|^\s*name\s*$)/i.test(clean))continue;const matches=[...clean.matchAll(/(?<!\d)\d{2,18}(?!\d)/g)];if(!matches.length)continue;const m=matches[matches.length-1],number=m[0],name=(clean.slice(0,m.index)+' '+clean.slice(m.index+number.length)).replace(/^\s*[\d.\-:]+\s*/,'').replace(/\s*[\d.\-:]+\s*$/,'').replace(/\s+/g,' ').trim();if(name.length>=2&&/[\p{L}]{2}/u.test(name))out.push({name,employeeNumber:number})}
  const seen=new Set();return out.filter(r=>{const k=r.employeeNumber+'|'+r.name.toLocaleLowerCase();if(seen.has(k))return false;seen.add(k);return true});
 }
+async function downscaleRosterImage(blob,maxSide=1900){
+ const bitmap=await createImageBitmap(blob);
+ try{
+  const longest=Math.max(bitmap.width,bitmap.height);
+  if(longest<=maxSide)return blob;
+  const ratio=maxSide/longest,w=Math.max(1,Math.round(bitmap.width*ratio)),h=Math.max(1,Math.round(bitmap.height*ratio));
+  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+  const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw Error('Image processing is unavailable');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(bitmap,0,0,w,h);
+  return await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Image optimization failed')),'image/jpeg',.9));
+ }finally{if(bitmap.close)bitmap.close()}
+}
 async function recognizeRosterImage(blob,onProgress){
+ const optimized=await downscaleRosterImage(blob,1900);
  const worker=await getRosterOcrWorker('eng+ara',onProgress);
- const result=await worker.recognize(blob,{}, {text:true,tsv:true});
+ const result=await worker.recognize(optimized,{}, {text:true,tsv:true});
  let rows=autoDetectStaffRows(result.data.tsv);if(!rows.length)rows=rosterTextRows(result.data.text);if(!rows.length)rows=rosterLooseTextRows(result.data.text);return rows;
 }
 function pdfRosterRowsFromPage(items){
@@ -759,7 +772,7 @@ async function pdfRoster(file,onProgress){
   const items=content.items.filter(x=>x.str&&x.str.trim()).map(x=>({text:x.str.trim(),x:x.transform[4],y:x.transform[5]}));
   let rows=pdfRosterRowsFromPage(items);
   if(!rows.length&&items.length===0){
-   const scale=Math.max(1,Math.min(2,1800/Math.max(page.view[2],page.view[3]))),viewport=page.getViewport({scale}),canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(blob)rows=await recognizeRosterImage(blob,onProgress);
+   const scale=Math.max(.85,Math.min(1.5,1500/Math.max(page.view[2],page.view[3]))),viewport=page.getViewport({scale}),canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(blob)rows=await recognizeRosterImage(blob,onProgress);
   }else if(!rows.length){rows.warnings=['Page '+p+': selectable PDF text was found, but no reliable employee rows were identified. No OCR guesses were imported.']}
   all.push(...rows);
   const seenPage=new Set(all.map(r=>r.employeeNumber+'|'+r.name.toLocaleLowerCase()));
