@@ -195,7 +195,7 @@ function staffPage(){
 }
 function centerPage(){
  const c=state.center,count=activeShiftCount();
- const shiftCards=[0,1,2].slice(0,count).map(i=>'<div class="field"><label>'+['M · Morning / صباحي','A · Afternoon / الفترة الثانية','N · Night / ليلي'][i]+'</label><div class="field-grid"><input aria-label="Shift '+i+' start" id="shiftStart'+i+'" type="time" value="'+c.shifts[i].start+'"><input aria-label="Shift '+i+' end" id="shiftEnd'+i+'" type="time" value="'+c.shifts[i].end+'"></div></div>').join('');
+ const shiftCards=[0,1,2].slice(0,count).map(i=>{const start=count===1?c.open:c.shifts[i].start,end=count===1?c.close:c.shifts[i].end;return '<div class="field"><label>'+['M · Morning / صباحي','A · Afternoon / الفترة الثانية','N · Night / ليلي'][i]+'</label><div class="field-grid"><input aria-label="Shift '+i+' start" id="shiftStart'+i+'" type="time" value="'+start+'" '+(count===1?'readonly':'')+'><input aria-label="Shift '+i+' end" id="shiftEnd'+i+'" type="time" value="'+end+'" '+(count===1?'readonly':'')+'></div>'+(count===1?'<span class="hint">This single shift follows the center opening and closing times.</span>':'')+'</div>'}).join('');
  return head('WORKPLACE SETTINGS','Center setup','Choose the operating system first. The roster will use only the selected shifts.')+
  '<div class="grid two"><section class="card"><h2 class="section-title">Center information</h2><div class="field-grid"><div class="field full"><label>Center name</label><input id="centerName" value="'+esc(c.name)+'" placeholder="e.g. Al Khuwair Health Center"></div><div class="field"><label>Opening time</label><input id="centerOpen" type="time" value="'+c.open+'"></div><div class="field"><label>Closing time</label><input id="centerClose" type="time" value="'+c.close+'"></div><div class="field"><label>Number of shifts</label><select id="shiftCount">'+[1,2,3].map(n=>'<option value="'+n+'" '+(count===n?'selected':'')+'>'+n+' shift'+(n>1?'s':'')+'</option>').join('')+'</select><span class="hint">1 = one period · 2 = M + A · 3 = M + A + N</span></div><div class="field"><label>Minimum staff per nursing station / shift</label><input id="coverage" type="number" min="1" max="10" value="'+(c.coverage||1)+'"></div></div><div style="margin-top:15px">'+btn('Save center settings','save-center','btn primary')+'</div></section><section class="card"><h2 class="section-title">Active shift times</h2><p class="hint">Only the selected shift windows are used by the generator. Set exact start and end times for each.</p><div class="summary-list">'+shiftCards+'</div></section></div>'+
  '<section class="card" style="margin-top:13px"><h2 class="section-title">Work locations / stations</h2><p class="muted" style="font-size:11px;margin:-6px 0 12px">Nursing rooms and clinics are assigned to nurses; Supplies & Preparation is for medical orderlies. ANC and CDC are morning-only, Sunday to Thursday.</p><div class="tag-list" id="stationTags">'+c.stations.map((x,i)=>'<span class="tag">'+esc(x)+' '+btn('×','remove-station:'+i,'btn small danger')+'</span>').join('')+'</div><div class="toolbar" style="margin-top:14px"><input id="newStation" placeholder="Add a location" style="max-width:260px">'+btn('+ Add location','add-station','btn')+'</div></section>';
@@ -937,7 +937,7 @@ function saveCenter(){
  const c=state.center,count=Math.max(1,Math.min(3,Number(val('shiftCount'))||1)),open=val('centerOpen'),close=val('centerClose');
  if(!open||!close||open===close){toast('Enter valid center opening and closing times.');return}
  c.name=val('centerName').trim();c.open=open;c.close=close;c.shiftCount=count;c.coverage=Math.max(1,Number(val('coverage'))||1);
- for(let i=0;i<count;i++){const start=val('shiftStart'+i),end=val('shiftEnd'+i);if(!start||!end||start===end){toast('Enter valid start and end times for every active shift.');return}c.shifts[i].start=start;c.shifts[i].end=end}
+ for(let i=0;i<count;i++){const start=count===1?open:val('shiftStart'+i),end=count===1?close:val('shiftEnd'+i);if(!start||!end||start===end){toast('Enter valid start and end times for every active shift.');return}c.shifts[i].start=start;c.shifts[i].end=end}
  state.staff.forEach(p=>{if(p.preference==='Night fixed'&&count!==3)p.preference='Rotating'});
  state.schedule=null;save();toast('Center work system saved. Generate the schedule again to apply it.');render();
 }
@@ -949,7 +949,7 @@ $('modalSave').onclick=()=>{if(modalSave)modalSave()};
 $('exportBtn').onclick=exportBackup;$('importBtn').onclick=()=>$('fileInput').click();$('printBtn').onclick=()=>window.print();
 $('staffImportFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{await importStaffFile(f)}finally{e.target.value=''}});
 $('fileInput').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const v=JSON.parse(await f.text());if(!v||v.version!==1||!Array.isArray(v.staff)||!v.center)throw Error('Invalid backup format');if(!confirm(tr('Restore this backup and replace all current DAWAM data on this device?')))return;state=v;save();page='dashboard';render();toast('Backup restored.')}catch(err){toast('Could not restore: '+err.message)}finally{e.target.value=''}});
-const APP_BUILD_VERSION=46;
+const APP_BUILD_VERSION=47;
 let appRegistration=null,updateReloading=false;
 async function refreshBuildStatus(){
  const el=$('appVersionStatus');if(!el)return;
